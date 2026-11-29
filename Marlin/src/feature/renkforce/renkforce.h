@@ -114,6 +114,9 @@ public:
     static bool z_down_guarded(const_float_t z, const_feedRate_t fr_mm_s);   // true: switch reached
   #endif
 
+  // Z wie die Z-Tasten (bis zum Ueberfahrweg unter Z 0) bzw. E; auch fuer das Menue "Hotends ausrichten Z"
+  static bool jog(const AxisEnum axis, const float dist, const feedRate_t fr_mm_s);
+
 private:
   static void handle_keys(const millis_t ms);
   static void handle_sample();
@@ -123,7 +126,6 @@ private:
   static void emergency_sample(const int16_t v);
   static void z_drive_start(const int8_t dir);
   static void z_drive_stop();
-  static bool jog(const AxisEnum axis, const float dist, const feedRate_t fr_mm_s);
 };
 
 extern Renkforce rf;

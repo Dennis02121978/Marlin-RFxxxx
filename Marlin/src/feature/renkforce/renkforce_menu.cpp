@@ -28,7 +28,7 @@
  *   Extruder             Temperaturen, aus, Vorheizen PLA/ABS, Abkühlen, Filament laden/entladen, Fluss, E-Ursprung
  *   Lüfter               Lüfter %, aus, 25/50/75/100 %
  *   SD Karte             Drucke Datei, pausieren, fortsetzen, abbrechen
- *   Konfiguration        Z Kalibrierung, DMS Features, Temperaturen (PID), Beschleunigung, Feedrate,
+ *   Konfiguration        Z Kalibrierung, Hotends ausrichten (Z, RF2000 v2 Dual), DMS Features, Temperaturen (PID), Beschleunigung, Feedrate,
  *                        Motorstrom, Gehäuselüfter, 230V, Speichern, Werkseinstellungen
  */
 
@@ -412,11 +412,158 @@ static void menu_rf_microsteps() {
   END_MENU();
 }
 
+// ---- Hotends ausrichten in Z (nur RF2000 v2 mit zwei Hotends) ---------------------------------------
+// Beide Hotends heiss auf das Bett legen: Bett 65 C, Hotends 220 C, 2 min durchheizen, Bett an die Duesen
+// fahren, bis die tiefere aufliegt, das andere Hotend loesen und auf das Bett rutschen lassen, festziehen.
+// Beim RF1000 / RF2000 sitzen beide Hotends in einem Block und lassen sich nicht einzeln loesen.
+
+#if HAS_MULTI_HOTEND && RF_MODEL == RF_MODEL_RF2000V2
+  #define RF_HALIGN_BED      65
+  #define RF_HALIGN_HOTEND  220
+  #define RF_HALIGN_SOAK_MS 120000UL
+
+  static millis_t halign_soak_end;   // 0 = Temperaturen noch nicht erreicht
+  static int16_t halign_dms0;
+  static char halign_b[3][12];
+
+  static void menu_rf_halign_heat();
+  static void menu_rf_halign_touch();
+  static void menu_rf_halign_fix();
+  static void menu_rf_halign_done();
+
+  static void halign_abort() {
+    thermalManager.cooldown();
+    if (axis_is_trusted(Z_AXIS)) queue.inject(F("G91\nG1 Z10 F300\nG90"));
+    ui.return_to_status();
+  }
+
+  static bool halign_ok(const celsius_float_t t, const celsius_t target) { return target > 0 && t >= target - 2; }
+  static bool halign_hot() {
+    return halign_ok(thermalManager.degBed(), thermalManager.degTargetBed())
+        && halign_ok(thermalManager.degHotend(0), thermalManager.degTargetHotend(0))
+        && halign_ok(thermalManager.degHotend(1), thermalManager.degTargetHotend(1));
+  }
+
+  static const char* halign_temp(char * const b, const celsius_float_t t, const celsius_t target) {
+    sprintf_P(b, PSTR("%3i/%3i"), int(t + 0.5f), int(target));
+    return b;
+  }
+
+  static void halign_start() {
+    if (printingIsActive()) return;
+    halign_soak_end = 0;
+    thermalManager.setTargetBed(RF_HALIGN_BED);
+    thermalManager.setTargetHotend(RF_HALIGN_HOTEND, 0);
+    thermalManager.setTargetHotend(RF_HALIGN_HOTEND, 1);
+    // Mitte zwischen beiden Duesen ueber der Bettmitte (T0 ist der Bezug, T1 sitzt um den Versatz rechts)
+    static char cmd[64];
+    const int16_t cx = int16_t((float(X_BED_SIZE) - hotend_offset[1].x) * 0.5f), cy = int16_t(float(Y_MAX_POS) * 0.5f);
+    sprintf_P(cmd, PSTR("T0\nG28\nG1 Z10 F600\nG1 X%i Y%i F6000"), cx, cy);
+    queue.inject(cmd);
+    ui.goto_screen(menu_rf_halign_heat);
+  }
+
+  // 1: Erklaerung und Start
+  static void menu_rf_halign() {
+    START_MENU();
+    BACK_ITEM_F(F("Konfiguration"));
+    STATIC_ITEM_F(F("Hotends in Z: 1/5"), SS_INVERT);
+    STATIC_ITEM_F(F("Beide Düsen gleich"), SS_LEFT);
+    STATIC_ITEM_F(F("lang machen (Z)."), SS_LEFT);
+    STATIC_ITEM_F(F("Bett leer machen."), SS_LEFT);
+    STATIC_ITEM_F(F("Inbusschlüssel da?"), SS_LEFT);
+    STATIC_ITEM_F(F("Start: Home, Mitte,"), SS_LEFT);
+    STATIC_ITEM_F(F("Bett 65 Hotends 220"), SS_LEFT);
+    if (!printingIsActive()) ACTION_ITEM_F(F("Start"), halign_start);
+    END_MENU();
+  }
+
+  // 2: Aufheizen und 2 Minuten durchheizen
+  static void menu_rf_halign_heat() {
+    if (halign_hot() && !halign_soak_end) halign_soak_end = millis() + RF_HALIGN_SOAK_MS;
+    const bool soaked = halign_soak_end && ELAPSED(millis(), halign_soak_end);
+    START_MENU();
+    STATIC_ITEM_F(F("2/5 Aufheizen"), SS_INVERT);
+    STATIC_ITEM_F(F("Bett "), SS_LEFT, halign_temp(halign_b[0], thermalManager.degBed(), thermalManager.degTargetBed()));
+    STATIC_ITEM_F(F("E0   "), SS_LEFT, halign_temp(halign_b[1], thermalManager.degHotend(0), thermalManager.degTargetHotend(0)));
+    STATIC_ITEM_F(F("E1   "), SS_LEFT, halign_temp(halign_b[2], thermalManager.degHotend(1), thermalManager.degTargetHotend(1)));
+    if (!halign_soak_end)
+      STATIC_ITEM_F(F("heizt auf ..."), SS_LEFT);
+    else if (!soaked) {
+      const uint16_t s = uint16_t((halign_soak_end - millis()) / 1000UL);
+      sprintf_P(halign_b[0], PSTR("%u:%02u min"), s / 60, s % 60);
+      STATIC_ITEM_F(F("Durchheizen "), SS_LEFT, halign_b[0]);
+    }
+    else
+      STATIC_ITEM_F(F("durchgeheizt"), SS_LEFT);
+    if (soaked) ACTION_ITEM_F(F("Weiter"), []{ halign_dms0 = rf_loadcell.ok ? rf_loadcell.value() : 0; ui.goto_screen(menu_rf_halign_touch); });
+    ACTION_ITEM_F(F("Abbrechen"), halign_abort);
+    END_MENU();
+    ui.refresh(LCDVIEW_CALL_REDRAW_NEXT);
+  }
+
+  // 3: Bett an die Duesen fahren, bis die tiefere aufliegt (wie die Z-Tasten, auch unter Z 0)
+  #define _HALIGN_JOG(L, D) ACTION_ITEM_F(F(L), []{ rf.jog(Z_AXIS, D, ABS(D) >= 1.0f ? 5.0f : 1.0f); })
+  static void menu_rf_halign_touch() {
+    START_MENU();
+    STATIC_ITEM_F(F("3/5 Bett annähern"), SS_INVERT);
+    STATIC_ITEM_F(F("Z   "), SS_LEFT, ftostr42_52(current_position.z));
+    STATIC_ITEM_F(F("DMS "), SS_LEFT, i16tostr4signrj(rf_loadcell.ok ? rf_loadcell.value() - halign_dms0 : 0));
+    STATIC_ITEM_F(F("Bis die tiefere Düse"), SS_LEFT);
+    STATIC_ITEM_F(F("das Bett berührt"), SS_LEFT);
+    STATIC_ITEM_F(F("(DMS steigt). Auch"), SS_LEFT);
+    STATIC_ITEM_F(F("Z-Tasten gehen."), SS_LEFT);
+    _HALIGN_JOG("näher 1 mm",    -1.0f);
+    _HALIGN_JOG("näher 0,1 mm",  -0.1f);
+    _HALIGN_JOG("näher 0,05 mm", -0.05f);
+    _HALIGN_JOG("näher 0,01 mm", -0.01f);
+    _HALIGN_JOG("weg 0,1 mm",      0.1f);
+    _HALIGN_JOG("weg 1 mm",        1.0f);
+    ACTION_ITEM_F(F("Liegt auf: weiter"), []{ ui.goto_screen(menu_rf_halign_fix); });
+    ACTION_ITEM_F(F("Abbrechen"), halign_abort);
+    END_MENU();
+    ui.refresh(LCDVIEW_CALL_REDRAW_NEXT);
+  }
+
+  // 4: anderes Hotend loesen, auf das Bett rutschen lassen, festziehen
+  static void menu_rf_halign_fix() {
+    START_MENU();
+    STATIC_ITEM_F(F("4/5 Ausrichten"), SS_INVERT);
+    STATIC_ITEM_F(F("VORSICHT: HEISS!"), SS_LEFT);
+    STATIC_ITEM_F(F("Klemmschraube des"), SS_LEFT);
+    STATIC_ITEM_F(F("oberen Hotends"), SS_LEFT);
+    STATIC_ITEM_F(F("lösen. Es rutscht"), SS_LEFT);
+    STATIC_ITEM_F(F("auf das Bett wie"), SS_LEFT);
+    STATIC_ITEM_F(F("das erste. Beide"), SS_LEFT);
+    STATIC_ITEM_F(F("liegen auf: wieder"), SS_LEFT);
+    STATIC_ITEM_F(F("fest anziehen."), SS_LEFT);
+    ACTION_ITEM_F(F("Fest: weiter"), []{ ui.goto_screen(menu_rf_halign_done); });
+    ACTION_ITEM_F(F("Abbrechen"), halign_abort);
+    END_MENU();
+  }
+
+  // 5: Bett absenken, Heizungen aus, nachkalibrieren
+  static void menu_rf_halign_done() {
+    START_MENU();
+    STATIC_ITEM_F(F("5/5 Fertig"), SS_INVERT);
+    ACTION_ITEM_F(F("Bett 10mm absenken"), []{ queue.inject(F("G91\nG1 Z10 F300\nG90")); });
+    ACTION_ITEM_F(F("Heizungen aus"), []{ thermalManager.cooldown(); });
+    STATIC_ITEM_F(F("Danach Matrix Scan"), SS_LEFT);
+    STATIC_ITEM_F(F("(M3010) und Z"), SS_LEFT);
+    STATIC_ITEM_F(F("Abstand prüfen."), SS_LEFT);
+    ACTION_ITEM_F(F("Schließen"), []{ ui.return_to_status(); });
+    END_MENU();
+  }
+#endif
+
 static void menu_rf_config() {
   START_MENU();
   BACK_ITEM_F(F("Hauptmenü"));
   #if ENABLED(AUTO_BED_LEVELING_BILINEAR)
     SUBMENU_F(F("Z Kalibrierung"), menu_rf_zcal);
+  #endif
+  #if HAS_MULTI_HOTEND && RF_MODEL == RF_MODEL_RF2000V2
+    if (!printingIsActive()) SUBMENU_F(F("Hotends ausrichten"), menu_rf_halign);
   #endif
   SUBMENU_F(F("DMS Features"), menu_rf_dms);
   SUBMENU_F(F("Temperaturen PID"), menu_rf_pid);
