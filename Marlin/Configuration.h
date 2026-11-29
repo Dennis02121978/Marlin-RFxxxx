@@ -113,13 +113,15 @@
  * Mechanics like the RF Repetier firmware (RF1000.h / RF2000.h / RF2000v2.h): X=0, Y=0, Z=0 are the
  * switches, X/Y/Z max are X_MAX_LENGTH_PRINT / Y_MAX_LENGTH / Z_MAX_LENGTH. Dual carriage (measured on the
  * printer, 2026-11-20): at the X switch the left nozzle T0 stands at X 0 and the right nozzle T1 at X = offset.
- * RF_X_MAX is the carriage travel, the same for single and dual and independent of the offset: T0 prints
- * X 0..RF_X_MAX, T1 X offset..RF_X_MAX + offset (Marlin adds the hotend offset M218 T1 X to the T1 limits).
+ * RF_X_MAX is the carriage travel and independent of the offset: T0 prints X 0..RF_X_MAX, T1 X offset..
+ * RF_X_MAX + offset (Marlin adds the hotend offset M218 T1 X to the T1 limits). Dual and dual carriage
+ * (RF_DUAL_GEO) use the measured travel. A pure single (one hotend, one mount) has the hotend at another
+ * place on the carriage, so it uses RF Repetier X_MAX_LENGTH_PRINT of the single.
  *
- *              X single  X dual  Y    Z    Z below switch  T1 offset X / Y
- *   RF1000       240      200   245  200       0.8            33.9 / 0.1
- *   RF2000       210      210   245  200       1.3            33.9 / 0.1
- *   RF2000 v2    200      200   290  180       3.0            33.6 / 0.0
+ *              X single  X dual / dual carriage  Y    Z    Z below switch  T1 offset X / Y
+ *   RF1000       245             200            245  200       0.8            33.9 / 0.1
+ *   RF2000       230             210            245  200       1.3            33.9 / 0.1
+ *   RF2000 v2    230             200            290  180       3.0            33.6 / 0.0
  */
 #define RF_MODEL_RF1000   1
 #define RF_MODEL_RF2000   2
@@ -136,7 +138,7 @@
 //#define RF_DUAL_CARRIAGE            // dual carriage, only one hotend (left, T0)
 #define RF_FILAMENT_DIA        2.85   // mm
 #define RF_HOTEND      RF_HOTEND_V2   // V1, V2 (stock), V3 or E3D at first start (menu / M3930 at runtime)
-//#define RF_X_MAX              240   // mm, X travel (RF Repetier X_MAX_LENGTH_PRINT, single RF1000 240, RF2000 210, v2 200)
+//#define RF_X_MAX              230   // mm, X travel (single RF1000 245, RF2000 230, v2 230; dual RF1000 200, RF2000 210, v2 200)
 //#define RF_Y_MAX              245   // mm, Y travel (RF Repetier Y_MAX_LENGTH)
 //#define RF_Z_MAX              200   // mm, Z travel (RF Repetier Z_MAX_LENGTH)
 #define RF_E_STEPS              280   // extruder steps/mm (32 microsteps)
@@ -167,7 +169,7 @@
   #define RF_IS_RF1000
   #define RF_MACHINE_NAME "RF1000"
   #ifndef RF_X_MAX
-    #define RF_X_MAX   TERN(RF_DUAL_GEO, 200, 240)   // measured on the printer (Repetier: 245)
+    #define RF_X_MAX   TERN(RF_DUAL_GEO, 200, 245)   // dual measured, single like RF Repetier
   #endif
   #ifndef RF_Y_MAX
     #define RF_Y_MAX   245
@@ -184,7 +186,7 @@
   #define RF_IS_RF2000
   #define RF_MACHINE_NAME "RF2000"
   #ifndef RF_X_MAX
-    #define RF_X_MAX   210   // single and dual (Repetier: 230)
+    #define RF_X_MAX   TERN(RF_DUAL_GEO, 210, 230)   // dual measured, single like RF Repetier
   #endif
   #ifndef RF_Y_MAX
     #define RF_Y_MAX   245
@@ -200,7 +202,7 @@
   #define MOTHERBOARD BOARD_RENKFORCE_RF2000
   #define RF_MACHINE_NAME "RF2000 v2"
   #ifndef RF_X_MAX
-    #define RF_X_MAX   200   // single and dual
+    #define RF_X_MAX   TERN(RF_DUAL_GEO, 200, 230)   // dual measured, single like RF Repetier
   #endif
   #ifndef RF_Y_MAX
     #define RF_Y_MAX   290

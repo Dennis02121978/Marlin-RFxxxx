@@ -31,12 +31,12 @@ Daraus folgen Board (`BOARD_RENKFORCE_RF1000` / `BOARD_RENKFORCE_RF2000`), Raste
 Wie in der RF-Repetier-Firmware (`RF1000.h`, `RF2000.h`, `RF2000v2.h`): X=0, Y=0 und Z=0 sind die Schalter,
 gehomt wird X, Y, Z nach min. G-Codes fahren nie unter Z=0; die Z-Tasten dürfen bis zum Überfahrweg darunter.
 
-- RF1000: X 240 (Dual 200, beide am Drucker gemessen; Repetier 245), Y 245, Z 200, Überfahrweg Z 0,8 mm, Düse 2 X 33,9 / Y 0,1
-- RF2000: X 210 (Single und Dual; Repetier 230), Y 245, Z 200, Überfahrweg Z 1,3 mm, Düse 2 X 33,9 / Y 0,1
-- RF2000 v2: X 200 (Single und Dual), Y 290, Z 180 (ab v1.0.13, vorher 185; der Z-Max-Schalter löst bei etwa Z 184 aus), Überfahrweg Z 3,0 mm, Düse 2 X 33,6 / Y 0
+- RF1000: X 245 (reiner Single, wie Repetier), Dual und Dual-Schlitten 200 (gemessen), Y 245, Z 200, Überfahrweg Z 0,8 mm, Düse 2 X 33,9 / Y 0,1
+- RF2000: X 230 (reiner Single, wie Repetier), Dual und Dual-Schlitten 210 (gemessen), Y 245, Z 200, Überfahrweg Z 1,3 mm, Düse 2 X 33,9 / Y 0,1
+- RF2000 v2: X 230 (reiner Single, wie Repetier), Dual und Dual-Schlitten 200 (gemessen), Y 290, Z 180 (ab v1.0.13, vorher 185; der Z-Max-Schalter löst bei etwa Z 184 aus), Überfahrweg Z 3,0 mm, Düse 2 X 33,6 / Y 0
 
-Dual: Der X-Schalter liegt bei X = −Versatz Düse 2 (Repetier fährt T0 nach dem Homing dorthin), damit beide
-Düsen X 0 … X max erreichen; T1 darf bis X max + Versatz. Homing 80/80/9 mm/s, zweites Anfahren mit 1/20
+Dual: Am X-Schalter steht die linke Düse (T0) auf X 0 und die rechte (T1) auf X = Versatz. T0 fährt X 0 bis
+X max, T1 vom Versatz bis X max + Versatz. Homing 80/80/9 mm/s, zweites Anfahren mit 1/20
 (Repetier `HOMING_FEEDRATE_*_PRINT`, `ENDSTOP_*_BACK_MOVE`, `ENDSTOP_*_RETEST_REDUCTION_FACTOR`).
 Die Koordinaten der Z-Matrix im 24C256 sind damit dieselben wie in Marlin. M3079 (Objekt ausgeben) fährt das
 Bett nach unten (RF2000 / v2 bis zum Z-Max-Schalter, RF1000 bis Z max − 10) und auf Y 245.
