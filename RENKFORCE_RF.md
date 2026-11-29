@@ -11,7 +11,7 @@ Renkforce Config Creator (Auswahl „Marlin“). Auskommentierte Werte nehmen de
 |---|---|
 | `RF_MODEL` | `RF_MODEL_RF1000`, `RF_MODEL_RF2000`, `RF_MODEL_RF2000V2` |
 | `RF_DUAL_EXTRUDER` | zwei Extruder |
-| `RF_DUAL_CARRIAGE` | Dual-Schlitten mit nur einem Hotend (links, T0): ein Extruder, X wie T0 beim Dual (0 bis `RF_X_MAX` − Versatz, z. B. 166,1) |
+| `RF_DUAL_CARRIAGE` | Dual-Schlitten mit nur einem Hotend (links, T0): ein Extruder, X wie T0 beim Dual (0 bis `RF_X_MAX` − Versatz, z. B. RF2000 176,1) |
 | Dual-Geometrie | Am X-Schalter steht die linke Düse (T0) auf X 0, die rechte (T1) auf X = Versatz. T0 druckt X 0 bis `RF_X_MAX` − Versatz, T1 Versatz bis `RF_X_MAX` (Versatz 30: T0 0–170, T1 30–200). Heizbett-Scan im Bereich von T0, alle 20 mm |
 | `RF_FILAMENT_DIA` | 1.75 / 2.85 / 3.00 mm |
 | `RF_HOTEND` | Hotend beim ersten Start: `RF_HOTEND_V1`, `RF_HOTEND_V2` (Original), `RF_HOTEND_V3` (NTC 3950), `RF_HOTEND_E3D` (Semitec 104-GT2). Ab v1.0.9 im Betrieb umschaltbar: Menü **Konfiguration → Temperaturen PID → Hotend** oder `M3930 S1..4 [T0/1]` (wie RF-Repetier-Menü „Sens.“). Setzt Thermistor (Sensor 1000, Steinhart-Hart-Fit an die Repetier-Tabellen 3/13/8, höchstens 1,1 °C Abweichung bei 150–280 °C, `M305`) und PID (Repetier HT2/HT3/HT4, `M301`). Heizbett Sensor 3 und PID 53,74/7,48/96,52 wie Repetier. Danach am besten `M303 E0 S220 C8 U1` + `M500` |
@@ -32,8 +32,8 @@ Wie in der RF-Repetier-Firmware (`RF1000.h`, `RF2000.h`, `RF2000v2.h`): X=0, Y=0
 gehomt wird X, Y, Z nach min. G-Codes fahren nie unter Z=0; die Z-Tasten dürfen bis zum Überfahrweg darunter.
 
 - RF1000: X 240 (Dual 200, beide am Drucker gemessen; Repetier 245), Y 245, Z 200, Überfahrweg Z 0,8 mm, Düse 2 X 33,9 / Y 0,1
-- RF2000: X 240 (Dual 200, beide am Drucker gemessen; Repetier 230), Y 245, Z 200, Überfahrweg Z 1,3 mm, Düse 2 X 33,9 / Y 0,1
-- RF2000 v2: X 230 (Dual 170), Y 290, Z 180 (ab v1.0.13, vorher 185; der Z-Max-Schalter löst bei etwa Z 184 aus), Überfahrweg Z 3,0 mm, Düse 2 X 33,6 / Y 0
+- RF2000: X 210 (Single und Dual; Repetier 230), Y 245, Z 200, Überfahrweg Z 1,3 mm, Düse 2 X 33,9 / Y 0,1
+- RF2000 v2: X 200 (Single und Dual), Y 290, Z 180 (ab v1.0.13, vorher 185; der Z-Max-Schalter löst bei etwa Z 184 aus), Überfahrweg Z 3,0 mm, Düse 2 X 33,6 / Y 0
 
 Dual: Der X-Schalter liegt bei X = −Versatz Düse 2 (Repetier fährt T0 nach dem Homing dorthin), damit beide
 Düsen X 0 … X max erreichen; T1 darf bis X max + Versatz. Homing 80/80/9 mm/s, zweites Anfahren mit 1/20
