@@ -412,12 +412,11 @@ static void menu_rf_microsteps() {
   END_MENU();
 }
 
-// ---- Hotends ausrichten in Z (nur RF2000 v2 mit zwei Hotends) ---------------------------------------
+// ---- Hotends ausrichten in Z (jeder Dual: RF1000, RF2000, RF2000 v2) --------------------------------
 // Beide Hotends heiss auf das Bett legen: Bett 65 C, Hotends 220 C, 2 min durchheizen, Bett an die Duesen
 // fahren, bis die tiefere aufliegt, das andere Hotend loesen und auf das Bett rutschen lassen, festziehen.
-// Beim RF1000 / RF2000 sitzen beide Hotends in einem Block und lassen sich nicht einzeln loesen.
 
-#if HAS_MULTI_HOTEND && RF_MODEL == RF_MODEL_RF2000V2
+#if HAS_MULTI_HOTEND
   #define RF_HALIGN_BED      65
   #define RF_HALIGN_HOTEND  220
   #define RF_HALIGN_SOAK_MS 120000UL
@@ -562,7 +561,7 @@ static void menu_rf_config() {
   #if ENABLED(AUTO_BED_LEVELING_BILINEAR)
     SUBMENU_F(F("Z Kalibrierung"), menu_rf_zcal);
   #endif
-  #if HAS_MULTI_HOTEND && RF_MODEL == RF_MODEL_RF2000V2
+  #if HAS_MULTI_HOTEND
     if (!printingIsActive()) SUBMENU_F(F("Hotends ausrichten"), menu_rf_halign);
   #endif
   SUBMENU_F(F("DMS Features"), menu_rf_dms);

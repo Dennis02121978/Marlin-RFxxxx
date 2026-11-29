@@ -117,16 +117,16 @@ Serielle Verbindung zum Host **250000 Baud** (bis v1.0.3: 115200). Flashen über
 - Infoseiten: Seite 1 (Temperaturen, Z mit Kompensation, DMS P, Lüfter, Status), Mod-Seite (DMS, Tempo, zO,
   Z-Matrix, Sense Offset), Seite 2 (X/Y/Z, Vorschub), Seite 3 (Heizleistung), Seite 4 (Datei, Zeit, Fortschritt).
   Hoch/runter blättert, links = Seite 1 (und RGB „immer Weiß“), OK = Menü.
-- Menü wie Repetier: Schnelleinstellung, Position, Pause Position, Extruder, Lüfter, SD Karte, Konfiguration (beim RF2000 v2 Dual mit „Hotends ausrichten“)
+- Menü wie Repetier: Schnelleinstellung, Position, Pause Position, Extruder, Lüfter, SD Karte, Konfiguration (bei jedem Dual mit „Hotends ausrichten“)
   (Z Kalibrierung, DMS Features, PID, Beschleunigung, Max v, Motorstrom, RGB Licht, Gehäuselüfter, 230V,
   Einst. speichern, Werkseinstellungen). Das Original-Marlin-Menü ist entfernt.
 - Z-Tasten: Bett fährt, solange gedrückt (auch ohne Referenzfahrt; nicht referenziert stoppt der Z-Schalter),
   im Druck 0,01 mm pro Druck, auf der Mod-Seite Z-Offset ±5 µm.
 - E-Tasten: kurz 2 mm, gehalten Dauerlauf (nur mit heißer Düse). Pause / Fortsetzen.
 
-## Hotends ausrichten in Z (RF2000 v2 mit zwei Hotends)
+## Hotends ausrichten in Z (jeder Dual mit zwei Hotends)
 
-Menü **Konfiguration → Hotends ausrichten** (nur gebaut für `RF_MODEL_RF2000V2` mit `RF_DUAL_EXTRUDER`). Beim RF1000 und RF2000 sitzen beide Hotends in einem Block und lassen sich nicht einzeln lösen, dort gibt es den Punkt nicht. Der Assistent führt über fünf Bildschirme:
+Menü **Konfiguration → Hotends ausrichten** (gebaut bei jedem `RF_DUAL_EXTRUDER`: RF1000, RF2000 und RF2000 v2). Der Assistent führt über fünf Bildschirme:
 
 1. **Vorbereiten:** Bett leer, Inbusschlüssel bereit. „Start“ setzt Bett 65 °C und beide Hotends 220 °C, dann `T0`, `G28`, Z 10 und Fahrt mit beiden Düsen in die Bettmitte (X = (X max − Versatz T1) / 2, Y = Y max / 2).
 2. **Aufheizen:** Temperaturen live. Sind alle erreicht (bis 2 °C darunter), läuft eine Wartezeit von 2 Minuten, dann „Weiter“.
