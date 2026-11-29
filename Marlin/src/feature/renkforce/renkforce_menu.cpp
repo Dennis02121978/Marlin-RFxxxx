@@ -479,6 +479,7 @@ static void menu_rf_microsteps() {
 
   // 2: Aufheizen und 2 Minuten durchheizen
   static void menu_rf_halign_heat() {
+    ui.defer_status_screen();   // nicht nach LCD_TIMEOUT_TO_STATUS (60 s) zum Status springen
     if (halign_hot() && !halign_soak_end) halign_soak_end = millis() + RF_HALIGN_SOAK_MS;
     const bool soaked = halign_soak_end && ELAPSED(millis(), halign_soak_end);
     START_MENU();
@@ -504,6 +505,7 @@ static void menu_rf_microsteps() {
   // 3: Bett an die Duesen fahren, bis die tiefere aufliegt (wie die Z-Tasten, auch unter Z 0)
   #define _HALIGN_JOG(L, D) ACTION_ITEM_F(F(L), []{ rf.jog(Z_AXIS, D, ABS(D) >= 1.0f ? 5.0f : 1.0f); })
   static void menu_rf_halign_touch() {
+    ui.defer_status_screen();   // nicht nach LCD_TIMEOUT_TO_STATUS (60 s) zum Status springen
     START_MENU();
     STATIC_ITEM_F(F("3/5 Bett annähern"), SS_INVERT);
     STATIC_ITEM_F(F("Z   "), SS_LEFT, ftostr42_52(current_position.z));
@@ -526,6 +528,7 @@ static void menu_rf_microsteps() {
 
   // 4: anderes Hotend loesen, auf das Bett rutschen lassen, festziehen
   static void menu_rf_halign_fix() {
+    ui.defer_status_screen();   // nicht nach LCD_TIMEOUT_TO_STATUS (60 s) zum Status springen
     START_MENU();
     STATIC_ITEM_F(F("4/5 Ausrichten"), SS_INVERT);
     STATIC_ITEM_F(F("VORSICHT: HEISS!"), SS_LEFT);
@@ -543,6 +546,7 @@ static void menu_rf_microsteps() {
 
   // 5: Bett absenken, Heizungen aus, nachkalibrieren
   static void menu_rf_halign_done() {
+    ui.defer_status_screen();   // nicht nach LCD_TIMEOUT_TO_STATUS (60 s) zum Status springen
     START_MENU();
     STATIC_ITEM_F(F("5/5 Fertig"), SS_INVERT);
     ACTION_ITEM_F(F("Bett 10mm absenken"), []{ queue.inject(F("G91\nG1 Z10 F300\nG90")); });
