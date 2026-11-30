@@ -694,12 +694,17 @@ void Renkforce::z_drive_start(const int8_t dir) {
   if (ABS(target - current_position.z) < 0.0005f) return;
   current_position.z = target;
   line_to_current_position(homing_feedrate(Z_AXIS));
+  // like RF Repetier (direct move): start at once. Marlin otherwise holds the first block of an empty
+  // queue for BLOCK_DELAY_FOR_1ST_MOVE (100 ms), a short tap was released before the bed moved at all.
+  planner.delay_before_delivering = 0;
   z_driving = jogging = true;
 }
 
 void Renkforce::z_drive_stop() {
   planner.quick_stop();
   planner.synchronize();
+  // quick_stop() blocks new moves for 1 s (meant for aborts); a second tap right after must work
+  planner.cleaning_buffer_counter = 0;
   set_current_from_steppers_for_axis(ALL_AXES_ENUM);
   sync_plan_position();
   if (z_endstops) { endstops.hit_on_purpose(); endstops.not_homing(); z_endstops = false; }
@@ -752,7 +757,8 @@ void Renkforce::handle_keys(const millis_t ms) {
   // Z keys like RF Repetier (moveZAction): Z_UP moves the bed up (Z smaller), Z_DOWN moves it down.
   //  - mod page of the status screen: Z offset -/+ 5 um (zOffsetMinusAction / zOffsetPlusAction)
   //  - printing: single steps (babystep 0.01 mm)
-  //  - otherwise: the bed moves as long as the key is held (MOVE_MODE_SINGLE_MOVE), also without homing
+  //  - otherwise: the bed moves as long as the key is held (MOVE_MODE_SINGLE_MOVE), also without homing;
+  //    a short tap is a short move (starts at once, stops on release), like RF Repetier
   for (uint8_t i = 0; i < 2; ++i) {
     const uint8_t k = i ? K_Z_DOWN : K_Z_UP;
     const int8_t dir = i ? 1 : -1;
