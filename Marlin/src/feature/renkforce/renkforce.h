@@ -124,7 +124,7 @@ private:
   static void handle_flow(const millis_t ms);
   static void sense_sample(const int16_t v);
   static void emergency_sample(const int16_t v);
-  static void z_drive_start(const int8_t dir);
+  static void z_drive_start(const int8_t dir, const float step=0);   // step > 0: one short move (tap)
   static void z_drive_stop();
 };
 

@@ -68,6 +68,7 @@ namespace {
   bool jogging;                               // our own moves are in the planner
   bool z_driving, z_endstops;                 // Z key held: bed moves until the key is released
   int8_t z_pending;                           // Z key down, not yet RF_KEY_Z_HOLD_MS: -1 / +1, 0 = none
+  bool z_stepping;                            // short Z step of a tap in the planner
   bool zo_dirty;                              // Z offset changed by the keys, save after the print
 
   // sense offset
@@ -662,9 +663,10 @@ void Renkforce::change_microsteps(const uint8_t d, const uint16_t ms) {
 // Keys next to the display
 //
 //
-// Z key held (RF Repetier MOVE_MODE_SINGLE_MOVE): one long move, stopped when the key is released
+// Z key held (RF Repetier MOVE_MODE_SINGLE_MOVE): one long move, stopped when the key is released.
+// step > 0 (short tap): one move of that length, also without homing like the held key.
 //
-void Renkforce::z_drive_start(const int8_t dir) {
+void Renkforce::z_drive_start(const int8_t dir, const float step/*=0*/) {
   #if ENABLED(HOST_KEEPALIVE_FEATURE)
     if (gcode.busy_state != GcodeSuite::NOT_BUSY && gcode.busy_state != GcodeSuite::PAUSED_FOR_USER) return;
   #endif
@@ -673,7 +675,18 @@ void Renkforce::z_drive_start(const int8_t dir) {
     if (dir > 0 && z_max_hit()) { LCD_MESSAGE_F("Z unten am Schalter"); return; }
   #endif
   float target;
-  if (axis_is_trusted(Z_AXIS)) {
+  if (step > 0) {
+    target = current_position.z + dir * step;
+    if (axis_is_trusted(Z_AXIS)) {
+      LIMIT(target, -float(RF_SCAN_Z_DRIVE_OVER), float(Z_MAX_POS) - 0.5f);   // like the held key
+      z_endstops = false;
+    }
+    else {
+      z_endstops = dir < 0;                  // not homed: upwards the Z switch stops the bed
+      if (z_endstops) endstops.enable(true);
+    }
+  }
+  else if (axis_is_trusted(Z_AXIS)) {
     if (dir < 0) {
       // up to Z 0 (switch); at the switch single steps down to the overtravel limit
       target = current_position.z > 0.0f ? 0.0f : _MAX(current_position.z - (RF_KEY_Z_BABYSTEP), -float(RF_SCAN_Z_DRIVE_OVER));
@@ -692,10 +705,19 @@ void Renkforce::z_drive_start(const int8_t dir) {
     // bed down: the Z max switch stops the move (z_drive_stop takes over the position)
     if (dir > 0 && !z_endstops) { z_endstops = true; endstops.enable(true); }
   #endif
-  if (ABS(target - current_position.z) < 0.0005f) return;
+  if (ABS(target - current_position.z) < 0.0005f) {
+    if (z_endstops) { endstops.not_homing(); z_endstops = false; }
+    return;
+  }
   current_position.z = target;
-  line_to_current_position(homing_feedrate(Z_AXIS));
-  z_driving = jogging = true;
+  if (step > 0) {
+    line_to_current_position(RF_KEY_Z_STEP_SPEED);
+    z_stepping = jogging = true;               // finished in handle_keys when the planner is empty
+  }
+  else {
+    line_to_current_position(homing_feedrate(Z_AXIS));
+    z_driving = jogging = true;
+  }
 }
 
 void Renkforce::z_drive_stop() {
@@ -742,7 +764,17 @@ void Renkforce::handle_keys(const millis_t ms) {
   const uint8_t pressed = stable & ~key_state, released = key_state & ~stable;
   key_state = stable;
 
-  if (jogging && !planner.has_blocks_queued()) jogging = false;
+  if (jogging && !planner.has_blocks_queued()) {
+    jogging = false;
+    if (z_stepping) {                          // tap step done: position from the steppers (a switch may have stopped it)
+      z_stepping = false;
+      if (z_endstops) {
+        set_current_from_steppers_for_axis(ALL_AXES_ENUM);
+        sync_plan_position();
+        endstops.hit_on_purpose(); endstops.not_homing(); z_endstops = false;
+      }
+    }
+  }
 
   const bool printing = printing_now();
 
@@ -753,7 +785,7 @@ void Renkforce::handle_keys(const millis_t ms) {
   // Z keys like RF Repetier (moveZAction): Z_UP moves the bed up (Z smaller), Z_DOWN moves it down.
   //  - mod page of the status screen: Z offset -/+ 5 um (zOffsetMinusAction / zOffsetPlusAction)
   //  - printing: single steps (babystep 0.01 mm)
-  //  - otherwise: short tap = one step of RF_KEY_Z_STEP (Z homed), held longer than RF_KEY_Z_HOLD_MS =
+  //  - otherwise: short tap = one step of RF_KEY_Z_STEP (also without homing), held longer than RF_KEY_Z_HOLD_MS =
   //    the bed moves until the key is released (MOVE_MODE_SINGLE_MOVE), also without homing
   for (uint8_t i = 0; i < 2; ++i) {
     const uint8_t k = i ? K_Z_DOWN : K_Z_UP;
@@ -791,7 +823,7 @@ void Renkforce::handle_keys(const millis_t ms) {
     if (TEST(released, k)) {
       if (z_pending == dir) {                // short tap: one small step (needs Z homed)
         z_pending = 0;
-        if (!printing) jog(Z_AXIS, dir * (RF_KEY_Z_STEP), RF_KEY_Z_STEP_SPEED);
+        if (!printing) z_drive_start(dir, RF_KEY_Z_STEP);
       }
       if (z_driving) z_drive_stop();
     }
