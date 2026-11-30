@@ -67,6 +67,7 @@ namespace {
   bool key_holding[K_COUNT];
   bool jogging;                               // our own moves are in the planner
   bool z_driving, z_endstops;                 // Z key held: bed moves until the key is released
+  int8_t z_pending;                           // Z key down, not yet RF_KEY_Z_HOLD_MS: -1 / +1, 0 = none
   bool zo_dirty;                              // Z offset changed by the keys, save after the print
 
   // sense offset
@@ -752,7 +753,8 @@ void Renkforce::handle_keys(const millis_t ms) {
   // Z keys like RF Repetier (moveZAction): Z_UP moves the bed up (Z smaller), Z_DOWN moves it down.
   //  - mod page of the status screen: Z offset -/+ 5 um (zOffsetMinusAction / zOffsetPlusAction)
   //  - printing: single steps (babystep 0.01 mm)
-  //  - otherwise: the bed moves as long as the key is held (MOVE_MODE_SINGLE_MOVE), also without homing
+  //  - otherwise: short tap = one step of RF_KEY_Z_STEP (Z homed), held longer than RF_KEY_Z_HOLD_MS =
+  //    the bed moves until the key is released (MOVE_MODE_SINGLE_MOVE), also without homing
   for (uint8_t i = 0; i < 2; ++i) {
     const uint8_t k = i ? K_Z_DOWN : K_Z_UP;
     const int8_t dir = i ? 1 : -1;
@@ -779,9 +781,20 @@ void Renkforce::handle_keys(const millis_t ms) {
         #endif
       }
       else
-        z_drive_start(dir);
+        z_pending = dir;                     // tap or hold? decided below
     }
-    if (TEST(released, k) && z_driving) z_drive_stop();
+    // held long enough: continuous move until the key is released
+    if (z_pending == dir && TEST(stable, k) && ELAPSED(ms, key_down_ms[k] + RF_KEY_Z_HOLD_MS)) {
+      z_pending = 0;
+      if (!printing) z_drive_start(dir);
+    }
+    if (TEST(released, k)) {
+      if (z_pending == dir) {                // short tap: one small step (needs Z homed)
+        z_pending = 0;
+        if (!printing) jog(Z_AXIS, dir * (RF_KEY_Z_STEP), RF_KEY_Z_STEP_SPEED);
+      }
+      if (z_driving) z_drive_stop();
+    }
   }
   if (zo_dirty && !printingIsActive()) { zo_dirty = false; ::settings.save(); }
 
