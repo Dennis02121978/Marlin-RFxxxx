@@ -120,7 +120,7 @@ Serielle Verbindung zum Host **250000 Baud** (bis v1.0.3: 115200). Flashen über
 - Menü wie Repetier: Schnelleinstellung, Position, Pause Position, Extruder, Lüfter, SD Karte, Konfiguration (bei jedem Dual mit „Hotends ausrichten“)
   (Z Kalibrierung, DMS Features, PID, Beschleunigung, Max v, Motorstrom, RGB Licht, Gehäuselüfter, 230V,
   Einst. speichern, Werkseinstellungen). Das Original-Marlin-Menü ist entfernt.
-- Z-Tasten: kurz tippen = 0,01 mm (`RF_KEY_Z_STEP`, auch ohne Referenzfahrt), länger als 0,25 s halten (`RF_KEY_Z_HOLD_MS`) = Bett fährt, bis du loslässt (auch ohne Referenzfahrt; nicht referenziert stoppt der Z-Schalter),
+- Z-Tasten: kurz tippen = 0,01 mm (`RF_KEY_Z_STEP`, Z muss referenziert sein), länger als 0,25 s halten (`RF_KEY_Z_HOLD_MS`) = Bett fährt, bis du loslässt (auch ohne Referenzfahrt; nicht referenziert stoppt der Z-Schalter),
   im Druck 0,01 mm pro Druck, auf der Mod-Seite Z-Offset ±5 µm.
 - E-Tasten: kurz 2 mm, gehalten Dauerlauf (nur mit heißer Düse). Pause / Fortsetzen.
 
