@@ -4355,11 +4355,11 @@
   #define RF_ZCOMP_STEPPER
 
   // Keys next to the display (values of the Klipper macros z_jog / _E_KEY)
-  #define RF_KEY_Z_STEP           0.01    // mm per short tap (RF Repetier DEFAULT_MANUAL_MM_Z)
+  #define RF_KEY_Z_STEP           0.03    // mm per press
   #define RF_KEY_Z_STEP_SPEED      3.0    // mm/s
   #define RF_KEY_Z_BABYSTEP       0.01    // mm per press while printing (RF Repetier DEFAULT_MANUAL_MM_Z)
   #define RF_KEY_Z_OFFSET_UM         5    // um per press on the mod page (RF Repetier Z_OFFSET_BUTTON_STEPS)
-  #define RF_KEY_Z_HOLD_MS         250    // held longer: continuous move until released, shorter: one step
+  #define RF_KEY_Z_HOLD_MS        2000    // hold this long for continuous moving
   #define RF_KEY_Z_HOLD_SPEED      8.0    // mm/s
   #define RF_KEY_E_STEP            2.0    // mm per press
   #define RF_KEY_E_SPEED           5.0    // mm/s
