@@ -1117,7 +1117,10 @@
 #define AXIS_RELATIVE_MODES { false, false, false, false }
 
 // Add a Duplicate option for well-separated conjoined nozzles
-//#define MULTI_NOZZLE_DUPLICATION
+// RF: Klon-Druck bei Dual (beide Hotends drucken dasselbe Teil, M605 S2 / Menue Klon-Druck)
+#if ENABLED(RF_DUAL_EXTRUDER)
+  #define MULTI_NOZZLE_DUPLICATION
+#endif
 
 // By default pololu step drivers require an active high signal. However, some high power drivers require an active low signal as step.
 #define INVERT_X_STEP_PIN false

@@ -124,6 +124,16 @@ Serielle Verbindung zum Host **250000 Baud** (bis v1.0.3: 115200). Flashen über
   im Druck 0,01 mm pro Druck, auf der Mod-Seite Z-Offset ±5 µm.
 - E-Tasten: kurz 2 mm, gehalten Dauerlauf (nur mit heißer Düse). Pause / Fortsetzen.
 
+## Klon-Druck (jeder Dual mit zwei Hotends)
+
+Beide Hotends drucken gleichzeitig dasselbe Teil: T1 sitzt fest um den Düsenversatz (RF2000 33,9 mm) rechts neben T0 und fährt mit, sein Extruder bekommt dieselben Schritte wie T0 (Marlin `MULTI_NOZZLE_DUPLICATION`, bei `RF_DUAL_EXTRUDER` eingeschaltet).
+
+- **Einschalten:** Menü **Konfiguration → Klon-Druck: aus** (wird zu „Klon-Druck: an“), nur außerhalb eines Drucks. Oder per G-Code `M605 S2` am Anfang des Start-G-Codes, vor den Temperaturen. Ausschalten mit `M605 S0` oder im Menü. Nach dem Ausschalten des Druckers ist der Klon-Druck aus.
+- **Temperatur:** `M104`/`M109` für T0 setzen T1 auf dieselbe Temperatur, `M109` wartet auf beide.
+- **Werkzeugwechsel:** `T1` wird im Klon-Druck ignoriert (Meldung `Klon-Druck: T1 ignoriert`).
+- **Slicer:** Profil mit einem Extruder. Alle Teile zusammen müssen in X schmaler sein als der Versatz minus etwa 2 mm (RF2000 unter 32 mm), sonst druckt T1 in das Teil von T0. Die Kopie liegt um den Versatz rechts daneben und muss noch auf das Bett passen. Marlin prüft die Breite nicht.
+- Beide Düsen müssen in Z gleich lang sein (Menü „Hotends ausrichten“).
+
 ## Hotends ausrichten in Z (jeder Dual mit zwei Hotends)
 
 Menü **Konfiguration → Hotends ausrichten** (gebaut bei jedem `RF_DUAL_EXTRUDER`: RF1000, RF2000 und RF2000 v2). Der Assistent führt über fünf Bildschirme:

@@ -44,6 +44,9 @@
 #include "../../module/motion.h"
 #include "../../module/temperature.h"
 #include "../../module/settings.h"
+#if ENABLED(MULTI_NOZZLE_DUPLICATION)
+  #include "../../module/tool_change.h"
+#endif
 #if HAS_LEVELING
   #include "../bedlevel/bedlevel.h"
 #endif
@@ -559,6 +562,20 @@ static void menu_rf_microsteps() {
   }
 #endif
 
+// ---- Klon-Druck (Dual): beide Hotends drucken dasselbe Teil, T1 faehrt fest um den Versatz daneben ----
+#if ENABLED(MULTI_NOZZLE_DUPLICATION)
+  static void rf_clone_set(const bool on) {
+    if (printingIsActive()) return;
+    planner.synchronize();
+    if (on && active_extruder != 0) tool_change(0);
+    duplication_e_mask = 0x03;
+    set_duplication_enabled(on);
+    // T1 folgt T0 (M104/M109 setzen danach beide), beim Ausschalten T1 aus
+    thermalManager.setTargetHotend(on ? thermalManager.degTargetHotend(0) : 0, 1);
+    if (on) LCD_MESSAGE_F("Klon-Druck an"); else LCD_MESSAGE_F("Klon-Druck aus");
+  }
+#endif
+
 static void menu_rf_config() {
   START_MENU();
   BACK_ITEM_F(F("Hauptmenü"));
@@ -567,6 +584,12 @@ static void menu_rf_config() {
   #endif
   #if HAS_MULTI_HOTEND
     if (!printingIsActive()) SUBMENU_F(F("Hotends ausrichten"), menu_rf_halign);
+  #endif
+  #if ENABLED(MULTI_NOZZLE_DUPLICATION)
+    if (!printingIsActive()) {
+      if (extruder_duplication_enabled) ACTION_ITEM_F(F("Klon-Druck: an"), []{ rf_clone_set(false); });
+      else                              ACTION_ITEM_F(F("Klon-Druck: aus"), []{ rf_clone_set(true); });
+    }
   #endif
   SUBMENU_F(F("DMS Features"), menu_rf_dms);
   SUBMENU_F(F("Temperaturen PID"), menu_rf_pid);

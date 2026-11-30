@@ -249,6 +249,9 @@ void Renkforce::report_settings(const bool forReplay) {
 //
 void Renkforce::init() {
   rf_drv.init();
+  #if ENABLED(MULTI_NOZZLE_DUPLICATION)
+    duplication_e_mask = 0x03;   // Klon-Druck: T0 + T1, damit M605 S2 ohne P/E reicht
+  #endif
   rf_loadcell.init();
   TERN_(AUTO_BED_LEVELING_BILINEAR, rf_zmatrix.init());   // active heat bed matrix from the 24C256
 

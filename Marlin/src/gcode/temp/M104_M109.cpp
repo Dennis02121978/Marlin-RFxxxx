@@ -110,6 +110,10 @@ void GcodeSuite::M104_M109(const bool isM109) {
     #if ENABLED(DUAL_X_CARRIAGE)
       if (idex_is_duplicating() && target_extruder == 0)
         thermalManager.setTargetHotend(temp ? temp + duplicate_extruder_temp_offset : 0, 1);
+    #elif ENABLED(MULTI_NOZZLE_DUPLICATION)
+      // RF Klon-Druck: alle mitdruckenden Hotends heizen wie T0
+      if (extruder_duplication_enabled && target_extruder == 0)
+        HOTEND_LOOP() if (e && TEST(duplication_e_mask, e)) thermalManager.setTargetHotend(temp, e);
     #endif
 
     #if ENABLED(PRINTJOB_TIMER_AUTOSTART)
@@ -127,8 +131,14 @@ void GcodeSuite::M104_M109(const bool isM109) {
 
   TERN_(AUTOTEMP, planner.autotemp_M104_M109());
 
-  if (isM109 && got_temp)
+  if (isM109 && got_temp) {
     (void)thermalManager.wait_for_hotend(target_extruder, no_wait_for_cooling);
+    #if ENABLED(MULTI_NOZZLE_DUPLICATION)
+      // RF Klon-Druck: auch auf die mitdruckenden Hotends warten
+      if (extruder_duplication_enabled && target_extruder == 0)
+        HOTEND_LOOP() if (e && TEST(duplication_e_mask, e)) (void)thermalManager.wait_for_hotend(e, no_wait_for_cooling);
+    #endif
+  }
 }
 
 #endif // HAS_HOTEND
