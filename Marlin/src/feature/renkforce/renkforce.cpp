@@ -702,9 +702,11 @@ void Renkforce::z_drive_start(const int8_t dir) {
 
 void Renkforce::z_drive_stop() {
   planner.quick_stop();
-  planner.synchronize();
-  // quick_stop() blocks new moves for 1 s (meant for aborts); a second tap right after must work
+  // quick_stop() blocks new moves for 1 s (meant for aborts) and synchronize() would wait that long.
+  // Clear it before waiting: the next tap must work at once.
   planner.cleaning_buffer_counter = 0;
+  delay(5);                                    // let the stepper ISR drop the running block (abort flag)
+  planner.synchronize();
   set_current_from_steppers_for_axis(ALL_AXES_ENUM);
   sync_plan_position();
   if (z_endstops) { endstops.hit_on_purpose(); endstops.not_homing(); z_endstops = false; }
@@ -739,6 +741,15 @@ bool Renkforce::jog(const AxisEnum axis, const float dist, const feedRate_t fr_m
 }
 
 void Renkforce::handle_keys(const millis_t ms) {
+  // synchronize() in z_drive_stop() / jog waits in idle(), which calls us again: do not nest
+  static bool busy;
+  if (busy) return;
+  busy = true;
+  handle_keys_now(ms);
+  busy = false;
+}
+
+void Renkforce::handle_keys_now(const millis_t ms) {
   // debounce: a change must be seen twice in a row (10 ms apart)
   const uint8_t raw = read_keys();
   const uint8_t stable = (raw == key_raw_last) ? raw : key_state;
