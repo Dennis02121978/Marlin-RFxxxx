@@ -123,6 +123,10 @@ Serielle Verbindung zum Host **250000 Baud** (bis v1.0.3: 115200). Flashen über
 - Z-Tasten: Bett fährt, solange gedrückt (auch ohne Referenzfahrt; nicht referenziert stoppt der Z-Schalter),
   im Druck 0,01 mm pro Druck, auf der Mod-Seite Z-Offset ±5 µm.
 - E-Tasten: kurz 2 mm, gehalten Dauerlauf (nur mit heißer Düse). Pause / Fortsetzen.
+- Lauftext (`RF_LCD_SCROLL`): Texte, die länger als die Zeile sind, laufen durch (kurz stehen, bis zum Ende
+  laufen, kurz stehen, von vorn). Das gilt für den gewählten Menüpunkt, Hinweiszeilen (z. B. „Hotends ausrichten“
+  am RF1000 mit 16 Zeichen), die Statuszeile (`M117`, Meldungen) und den Dateinamen auf Seite 4 und im SD-Menü
+  (`SCROLL_LONG_FILENAMES`). Tempo `RF_LCD_SCROLL_MS`, Pause `RF_LCD_SCROLL_PAUSE`.
 
 ## Klon-Druck (jeder Dual mit zwei Hotends)
 
@@ -187,4 +191,4 @@ Not-Stopp Z/E, `FEATURE_DIGIT_Z_COMPENSATION`, Wartungsintervall.
 - `Configuration.h`, `Configuration_adv.h`, `ini/features.ini`, `platformio.ini`, `core/boards.h`, `pins/pins.h`
 - Einhängepunkte: `MarlinCore.cpp`, `gcode/gcode.cpp`, `gcode/calibrate/G28.cpp`, `gcode/bedlevel/abl/G29.cpp`,
   `module/endstops.cpp`, `module/probe.h/.cpp`, `module/settings.cpp`, `lcd/menu/menu_main.cpp`, `lcd/marlinui.cpp`,
-  `lcd/HD44780/marlinui_HD44780.cpp`
+  `lcd/HD44780/marlinui_HD44780.cpp`, `lcd/HD44780/lcdprint_hd44780.cpp`, `lcd/lcdprint.h` (Lauftext)

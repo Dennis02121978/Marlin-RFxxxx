@@ -97,11 +97,19 @@ static void z_line(const uint8_t row) {
   out(row);
 }
 
+// long texts scroll (RF_LCD_SCROLL)
+static void out_text(const uint8_t row, const char *str) {
+  #if ENABLED(RF_LCD_SCROLL)
+    lcd_moveto(0, row);
+    for (uint8_t n = lcd_put_scroll(str, LCD_WIDTH, row); n; --n) lcd_put_lchar(' ');
+  #else
+    strncpy(line, str, LCD_WIDTH); line[LCD_WIDTH] = '\0';
+    out(row);
+  #endif
+}
+
 static void status_line(const uint8_t row) {
-  if (ui.status_message[0]) {
-    strncpy(line, ui.status_message, LCD_WIDTH);
-    line[LCD_WIDTH] = '\0';
-  }
+  if (ui.status_message[0]) { out_text(row, ui.status_message); return; }
   else if (printingIsPaused() || TERN0(ADVANCED_PAUSE_FEATURE, did_pause_print))
     strcpy_P(line, PSTR("Pause"));
   else if (printingIsActive())
@@ -190,11 +198,13 @@ void Renkforce::draw_status() {
 
     case 4: {   // page 4: print job
       #if HAS_MEDIA
-        if (IS_SD_PRINTING() || card.isPaused()) { strncpy(line, card.longest_filename(), LCD_WIDTH); line[LCD_WIDTH] = '\0'; }
+        if (IS_SD_PRINTING() || card.isPaused()) out_text(0, card.longest_filename());
         else
       #endif
+        {
           strcpy_P(line, printingIsActive() ? PSTR("Host-Druck") : PSTR("Kein Druck"));
-      out(0);
+          out(0);
+        }
       const uint32_t t = print_job_timer.duration();
       sprintf_P(line, PSTR("Zeit:   %02u:%02u:%02u"), unsigned(t / 3600), unsigned((t / 60) % 60), unsigned(t % 60));
       out(1);

@@ -150,6 +150,14 @@ int lcd_put_lchar_max(const lchar_t &c, const pixel_len_t max_length);
  */
 int lcd_put_u8str_max(const char *utf8_str, const pixel_len_t max_length);
 
+#if ENABLED(RF_LCD_SCROLL)
+  // RF: scrolling of texts longer than the line
+  extern uint8_t lcd_skip;          // characters still to be swallowed by lcd_put_lchar_max
+  extern millis_t lcd_scroll_ms;    // last draw that needed scrolling (keeps the screen redrawing)
+  uint8_t lcd_scroll_offset(const uint8_t over, const uint16_t key);
+  uint8_t lcd_put_scroll(const char *utf8_str, const uint8_t width, const uint16_t key); // returns free cells
+#endif
+
 /**
  * Change the print cursor position
  */

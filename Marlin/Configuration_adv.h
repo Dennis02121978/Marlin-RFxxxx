@@ -1465,7 +1465,7 @@
   #endif
 
   // Scroll a longer status message into view
-  //#define STATUS_MESSAGE_SCROLLING
+  #define STATUS_MESSAGE_SCROLLING   // RF: keep long status messages (RF_LCD_SCROLL)
 
   // Apply a timeout to low-priority status messages
   //#define STATUS_MESSAGE_TIMEOUT_SEC 30 // (seconds)
@@ -1660,7 +1660,7 @@
   //#define LONG_FILENAME_WRITE_SUPPORT   // Create / delete files with long filenames via M28, M30, and Binary Transfer Protocol
   //#define M20_TIMESTAMP_SUPPORT         // Include timestamps by adding the 'T' flag to M20 commands
 
-  //#define SCROLL_LONG_FILENAMES         // Scroll long filenames in the SD card menu
+  #define SCROLL_LONG_FILENAMES         // Scroll long filenames in the SD card menu
 
   //#define SD_ABORT_NO_COOLDOWN          // Leave the heaters on after Stop Print (not recommended!)
 
@@ -4365,6 +4365,11 @@
   #define RF_KEY_E_SPEED           5.0    // mm/s
   #define RF_KEY_E_HOLD_MS        1000
 
+  // Display: texts longer than the line scroll (selected menu item, info lines, status line, file name)
+  #define RF_LCD_SCROLL
+  #define RF_LCD_SCROLL_MS         350    // ms per character
+  #define RF_LCD_SCROLL_PAUSE        4    // steps pause at start and end
+
   #define RF_CASE_FAN_OFF_DELAY     60    // s, case fan runs on after motors / heaters are off
   #define RF_OUTPUT_OBJECT_Z  (Z_MAX_POS - 10)          // M3079 without Z max switch (RF1000): bed down to 1 cm short of Z max, then Y 245
   // RF2000 / RF2000 v2: Z max switch at the lower end of the table (PH1)
@@ -4378,6 +4383,6 @@
   // Boot screen like the Klipper display (rf_display.cfg: rf_splash, _RF_INFO)
   #define RF_BOOTSCREEN
   #define RF_BOOT_TITLE   "3D-Artmaker"
-  #define RF_BOOT_VERSION "v1.0.18"   // Marlin-RFxxxx release
-  #define RF_BOOT_STAND   "29.11.2026"
+  #define RF_BOOT_VERSION "v1.0.19"   // Marlin-RFxxxx release
+  #define RF_BOOT_STAND   "30.11.2026"
 #endif

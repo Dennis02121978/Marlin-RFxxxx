@@ -1002,6 +1002,10 @@ int lcd_put_lchar_max(const lchar_t &c, const pixel_len_t max_length) {
 
   if (max_length < 1) return 0;
 
+  #if ENABLED(RF_LCD_SCROLL)
+    if (lcd_skip) { lcd_skip--; return 1; }   // scrolled out on the left
+  #endif
+
   // TODO: fix the '\\' that doesn't exist in the HD44870
   if (c < 128) {
     lcd.write((uint8_t)c);
@@ -1064,6 +1068,46 @@ int lcd_put_u8str_max(const char * utf8_str, const pixel_len_t max_length) {
 int lcd_put_u8str_max_P(PGM_P utf8_pstr, const pixel_len_t max_length) {
   return lcd_put_u8str_max_cb(utf8_pstr, read_byte_rom, max_length);
 }
+
+#if ENABLED(RF_LCD_SCROLL)
+
+  uint8_t lcd_skip; // = 0
+  millis_t lcd_scroll_ms; // = 0
+
+  // Offset for a text that is 'over' characters too long: pause, scroll to the end, pause, from the start
+  uint8_t lcd_scroll_offset(const uint8_t over, const uint16_t key) {
+    // a few texts may scroll at the same time (status line and file name): one start time per text
+    static uint16_t keys[3];
+    static millis_t t0[3], used[3];
+    const millis_t now = millis();
+    lcd_scroll_ms = now ? now : 1;
+    uint8_t i = 0;
+    while (i < 3 && keys[i] != key) ++i;
+    if (i == 3) {                                  // new text: take the slot not used for the longest time
+      i = 0;
+      for (uint8_t j = 1; j < 3; ++j) if (used[j] < used[i]) i = j;
+      keys[i] = key; t0[i] = now;
+    }
+    used[i] = now;
+    const uint16_t s = uint16_t((now - t0[i]) / (RF_LCD_SCROLL_MS)) % (over + 2 * (RF_LCD_SCROLL_PAUSE));
+    return s < (RF_LCD_SCROLL_PAUSE) ? 0 : _MIN(s - (RF_LCD_SCROLL_PAUSE), over);
+  }
+
+  uint8_t lcd_put_scroll(const char *utf8_str, const uint8_t width, const uint16_t key) {
+    const uint8_t len = utf8_strlen(utf8_str);
+    uint8_t off = 0;
+    if (len > width) {
+      uint16_t k = key;
+      for (const char *p = utf8_str; *p; ++p) k = (k << 1 | k >> 15) ^ uint8_t(*p);
+      off = lcd_scroll_offset(len - width, k);
+    }
+    lcd_skip = off;
+    const int n = lcd_put_u8str_max(utf8_str, width + off) - off;
+    lcd_skip = 0;
+    return n < width ? width - n : 0;
+  }
+
+#endif
 
 #if ENABLED(DEBUG_LCDPRINT)
 

@@ -1217,6 +1217,23 @@ void MarlinUI::draw_status_screen() {
 
   #endif // ADVANCED_PAUSE_FEATURE
 
+  #if ENABLED(RF_LCD_SCROLL)
+    // Menu template text in 'w' cells; scrolls when it is longer (all lines of a screen together,
+    // restarted when the screen or the selected line changes). Returns the free cells.
+    static uint8_t put_tpl_scroll(FSTR_P const ftpl, const uint8_t w) {
+      constexpr uint8_t M = 100;
+      lcd_skip = M;                                          // dry run: measure the expanded text
+      const uint8_t len = M - lcd_put_u8str(ftpl, MenuItemBase::itemIndex, MenuItemBase::itemStringC, MenuItemBase::itemStringF, M);
+      lcd_skip = 0;
+      if (len <= w) return lcd_put_u8str(ftpl, MenuItemBase::itemIndex, MenuItemBase::itemStringC, MenuItemBase::itemStringF, w);
+      const uint16_t key = uint16_t(uintptr_t(ui.currentScreen)) ^ (uint16_t(encoderLine) << 8) ^ encoderTopLine;
+      lcd_skip = lcd_scroll_offset(len - w, key);
+      const uint8_t n = lcd_put_u8str(ftpl, MenuItemBase::itemIndex, MenuItemBase::itemStringC, MenuItemBase::itemStringF, w + lcd_skip);
+      lcd_skip = 0;
+      return n;
+    }
+  #endif
+
   // Draw a static item with no left-right margin required. Centered by default.
   void MenuItem_static::draw(const uint8_t row, FSTR_P const fstr, const uint8_t style/*=SS_DEFAULT*/, const char * const vstr/*=nullptr*/) {
     int8_t n = LCD_WIDTH;
@@ -1227,6 +1244,10 @@ void MarlinUI::draw_status_screen() {
       int8_t pad = (LCD_WIDTH - plen - vlen) / 2;
       while (--pad >= 0) { lcd_put_u8str(F(" ")); n--; }
     }
+    #if ENABLED(RF_LCD_SCROLL)
+      if (plen && !vlen) n = put_tpl_scroll(fstr, n);
+      else
+    #endif
     if (plen) n = lcd_put_u8str(fstr, itemIndex, itemStringC, itemStringF, n);
     if (vlen) n -= lcd_put_u8str_max(vstr, n);
     for (; n > 0; --n) lcd_put_u8str(F(" "));
@@ -1235,7 +1256,8 @@ void MarlinUI::draw_status_screen() {
   // Draw a generic menu item with pre_char (if selected) and post_char
   void MenuItemBase::_draw(const bool sel, const uint8_t row, FSTR_P const ftpl, const char pre_char, const char post_char) {
     lcd_put_lchar(0, row, sel ? pre_char : ' ');
-    uint8_t n = lcd_put_u8str(ftpl, itemIndex, itemStringC, itemStringF, LCD_WIDTH - 2);
+    uint8_t n = TERN0(RF_LCD_SCROLL, sel) ? TERN(RF_LCD_SCROLL, put_tpl_scroll(ftpl, LCD_WIDTH - 2), 0)
+                                          : lcd_put_u8str(ftpl, itemIndex, itemStringC, itemStringF, LCD_WIDTH - 2);
     for (; n; --n) lcd_put_u8str(F(" "));
     lcd_put_lchar(post_char);
   }
@@ -1244,7 +1266,8 @@ void MarlinUI::draw_status_screen() {
   void MenuEditItemBase::draw(const bool sel, const uint8_t row, FSTR_P const ftpl, const char * const inStr, const bool pgm) {
     const uint8_t vlen = inStr ? (pgm ? utf8_strlen_P(inStr) : utf8_strlen(inStr)) : 0;
     lcd_put_lchar(0, row, sel ? LCD_STR_ARROW_RIGHT[0] : ' ');
-    uint8_t n = lcd_put_u8str(ftpl, itemIndex, itemStringC, itemStringF, LCD_WIDTH - 2 - vlen);
+    uint8_t n = TERN0(RF_LCD_SCROLL, sel) ? TERN(RF_LCD_SCROLL, put_tpl_scroll(ftpl, LCD_WIDTH - 2 - vlen), 0)
+                                          : lcd_put_u8str(ftpl, itemIndex, itemStringC, itemStringF, LCD_WIDTH - 2 - vlen);
     if (vlen) {
       lcd_put_u8str(F(":"));
       for (; n; --n) lcd_put_u8str(F(" "));

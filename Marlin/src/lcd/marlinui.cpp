@@ -1112,9 +1112,20 @@ void MarlinUI::init() {
       // Instead of tracking changes just redraw the Status Screen once per second.
       if (on_status_screen() && !lcd_status_update_delay--) {
         lcd_status_update_delay = TERN(HAS_MARLINUI_U8GLIB, 12, 9);
+        #if ENABLED(RF_LCD_SCROLL)
+          if (lcd_scroll_ms && ms - lcd_scroll_ms < 2000) lcd_status_update_delay = 2; // scrolling text: redraw faster
+        #endif
         if (max_display_update_time) max_display_update_time--;  // Be sure never go to a very big number
         refresh(LCDVIEW_REDRAW_NOW);
       }
+
+      #if ENABLED(RF_LCD_SCROLL)
+        // RF: a menu screen with scrolling text is redrawn regularly
+        if (!on_status_screen() && lcd_scroll_ms && ms - lcd_scroll_ms < 2000) {
+          static millis_t next_scroll_ms;
+          if (ELAPSED(ms, next_scroll_ms)) { next_scroll_ms = ms + 200; refresh(LCDVIEW_REDRAW_NOW); }
+        }
+      #endif
 
       #if ALL(HAS_MARLINUI_MENU, SCROLL_LONG_FILENAMES)
         // If scrolling of long file names is enabled and we are in the sd card menu,
