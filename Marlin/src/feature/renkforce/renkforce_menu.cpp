@@ -562,6 +562,25 @@ static void menu_rf_microsteps() {
   }
 #endif
 
+// ---- Druckende: Z mit den Tasten verstellt, als neuen Z-Offset speichern? ----
+static float rf_zo_pending;
+static char rf_zo_txt[12];
+void Renkforce::ask_zoffset_save(const float mm) {
+  rf_zo_pending = mm;
+  SERIAL_ECHOLNPGM("Z im Druck mit den Tasten um ", mm, " mm verstellt. Am Display speichern oder verwerfen.");
+  dtostrf(mm, 1, 3, rf_zo_txt);
+  if (mm > 0) { memmove(rf_zo_txt + 1, rf_zo_txt, strlen(rf_zo_txt) + 1); rf_zo_txt[0] = '+'; }
+  strcat(rf_zo_txt, " mm");
+  ui.goto_screen([]{
+    MenuItem_confirm::select_screen(
+      F("Speichern"), F("Verwerfen"),
+      []{ rf.zoffset_apply(rf_zo_pending); ui.return_to_status(); },
+      []{ LCD_MESSAGE_F("Z-Offset nicht gespeichert"); ui.return_to_status(); },
+      F("Z im Druck "), rf_zo_txt, F(" als Z-Offset speichern?")
+    );
+  });
+}
+
 // ---- Klon-Druck (Dual): beide Hotends drucken dasselbe Teil, T1 faehrt fest um den Versatz daneben ----
 #if ENABLED(MULTI_NOZZLE_DUPLICATION)
   static void rf_clone_set(const bool on) {

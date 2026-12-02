@@ -31,7 +31,7 @@ Daraus folgen Board (`BOARD_RENKFORCE_RF1000` / `BOARD_RENKFORCE_RF2000`), Raste
 ## Bauraum und Home
 
 Wie in der RF-Repetier-Firmware (`RF1000.h`, `RF2000.h`, `RF2000v2.h`): X=0, Y=0 und Z=0 sind die Schalter,
-gehomt wird X, Y, Z nach min. G-Codes fahren nie unter Z=0; die Z-Tasten dürfen bis zum Überfahrweg darunter.
+gehomt wird X, Y, Z nach min. G-Codes und Z-Tasten fahren nie unter Z=0 (ab v1.0.22; vorher durften die Tasten bis zum Überfahrweg darunter). Nur „Hotends ausrichten“ fährt bis zum Überfahrweg.
 
 - RF1000: X 245 (reiner Single, wie Repetier), Dual und Dual-Schlitten 200 (gemessen), Y 245, Z 200, Überfahrweg Z 0,8 mm, Düse 2 X 33,9 / Y 0,1
 - RF2000: X 230 (reiner Single, wie Repetier), Dual und Dual-Schlitten 210 (gemessen), Y 245, Z 200, Überfahrweg Z 1,3 mm, Düse 2 X 33,9 / Y 0,1
@@ -123,7 +123,10 @@ Serielle Verbindung zum Host **250000 Baud** (bis v1.0.3: 115200). Flashen über
   (Z Kalibrierung, DMS Features, PID, Beschleunigung, Max v, Motorstrom, RGB Licht, Gehäuselüfter, 230V,
   Einst. speichern, Werkseinstellungen). Das Original-Marlin-Menü ist entfernt.
 - Z-Tasten: Bett fährt, solange gedrückt (auch ohne Referenzfahrt; nicht referenziert stoppt der Z-Schalter),
-  im Druck 0,01 mm pro Druck, auf der Mod-Seite Z-Offset ±5 µm.
+  referenziert nur zwischen Z 0 (Schalter) und Z max, nie darüber hinaus (ab v1.0.22).
+  Im Druck 0,01 mm pro Druck (Babystep). Wurde Z im Druck mit den Tasten verstellt, fragt das Display am
+  Druckende „Z im Druck … als Z-Offset speichern?“ (Speichern / Verwerfen). Speichern ändert den Z-Offset der
+  Mod-Seite (`M206 Z`, EEPROM) um diesen Wert. Auf der Mod-Seite Z-Offset ±5 µm.
 - E-Tasten: kurz 2 mm, gehalten Dauerlauf (nur mit heißer Düse). Pause / Fortsetzen.
 - Lauftext (`RF_LCD_SCROLL`): Texte, die länger als die Zeile sind, laufen durch (kurz stehen, bis zum Ende
   laufen, kurz stehen, von vorn). Das gilt für den gewählten Menüpunkt, Hinweiszeilen (z. B. „Hotends ausrichten“
@@ -147,7 +150,7 @@ Menü **Konfiguration → Hotends ausrichten** (gebaut bei jedem `RF_DUAL_EXTRUD
 
 1. **Vorbereiten:** Bett leer, Inbusschlüssel bereit. „Start“ setzt Bett 65 °C und beide Hotends 220 °C, dann `T0`, `G28`, Z 10 und Fahrt mit beiden Düsen in die Bettmitte (X = (X max − Versatz T1) / 2, Y = Y max / 2).
 2. **Aufheizen:** Temperaturen live. Sind alle erreicht (bis 2 °C darunter), läuft eine Wartezeit von 2 Minuten, dann „Weiter“.
-3. **Bett annähern:** Z und DMS-Änderung live, Schritte 1 / 0,1 / 0,05 / 0,01 mm näher bzw. 0,1 / 1 mm weg. Die Schritte fahren wie die Z-Tasten bis zum Überfahrweg unter Z 0 (`rf.jog`), auch die Z-Tasten gehen. Ziel: Die tiefere Düse berührt das Bett gerade (DMS steigt).
+3. **Bett annähern:** Z und DMS-Änderung live, Schritte 1 / 0,1 / 0,05 / 0,01 mm näher bzw. 0,1 / 1 mm weg. Die Schritte fahren bis zum Überfahrweg unter Z 0 (`rf.jog`), die Z-Tasten nur bis Z 0. Ziel: Die tiefere Düse berührt das Bett gerade (DMS steigt).
 4. **Ausrichten:** Klemmschraube des oberen Hotends lösen, es rutscht heiß auf das Bett wie das erste, beide liegen auf, wieder festziehen.
 5. **Fertig:** Bett 10 mm absenken, Heizungen aus, danach Heizbett-Scan `M3010` und Z-Abstand prüfen.
 

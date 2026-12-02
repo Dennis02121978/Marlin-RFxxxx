@@ -116,6 +116,8 @@ public:
 
   // Z wie die Z-Tasten (bis zum Ueberfahrweg unter Z 0) bzw. E; auch fuer das Menue "Hotends ausrichten Z"
   static bool jog(const AxisEnum axis, const float dist, const feedRate_t fr_mm_s);
+  static void ask_zoffset_save(const float mm);   // print end: keep the Z babysteps of the keys as Z offset? (menu)
+  static void zoffset_apply(const float mm);      // add mm to the Z offset (mod page value) and save
 
 private:
   static void handle_keys(const millis_t ms);

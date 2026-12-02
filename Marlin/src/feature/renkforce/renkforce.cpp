@@ -68,6 +68,7 @@ namespace {
   bool jogging;                               // our own moves are in the planner
   bool z_driving, z_endstops;                 // Z key held: bed moves until the key is released
   bool zo_dirty;                              // Z offset changed by the keys, save after the print
+  float key_babystep_mm;                      // Z babysteps of the keys during this print (+ = nozzle away from the bed)
 
   // sense offset
   int32_t sense_steps;                        // babysteps applied so far
@@ -339,6 +340,7 @@ void Renkforce::idle() {
       if (rf_loadcell.ok && ABS(rf_loadcell.raw) < RF_LOADCELL_IDLE_MAX) rf_loadcell.tare_offset = rf_loadcell.raw;
       ep_count = ep_index = 0;
       flow_count = flow_index = 0;
+      key_babystep_mm = 0;
       // RF Repetier: sense offset "AutoStart"
       if (settings.sense_auto && settings.sense_threshold > 0) sense_enable(settings.sense_threshold, settings.sense_max_um);
     }
@@ -352,6 +354,9 @@ void Renkforce::idle() {
       if (feedrate_percentage == feed_set_pct) feedrate_percentage = user_feed_pct;
       flow_set_pct = user_flow_pct = planner.flow_percentage[active_extruder];
       feed_set_pct = user_feed_pct = feedrate_percentage;
+      // Z adjusted with the keys during the print: ask whether to keep it as the new Z offset
+      if (ABS(key_babystep_mm) > 0.0005f) ask_zoffset_save(key_babystep_mm);
+      key_babystep_mm = 0;
     }
   }
 
@@ -674,8 +679,9 @@ void Renkforce::z_drive_start(const int8_t dir) {
   float target;
   if (axis_is_trusted(Z_AXIS)) {
     if (dir < 0) {
-      // up to Z 0 (switch); at the switch single steps down to the overtravel limit
-      target = current_position.z > 0.0f ? 0.0f : _MAX(current_position.z - (RF_KEY_Z_BABYSTEP), -float(RF_SCAN_Z_DRIVE_OVER));
+      // up to Z 0 (switch), never below it (the menu "Hotends ausrichten" may go below with rf.jog)
+      if (current_position.z <= 0.0005f) { LCD_MESSAGE_F("Z oben am Schalter"); return; }
+      target = 0.0f;
     }
     else
       target = float(Z_MAX_POS);
@@ -712,6 +718,26 @@ void Renkforce::z_drive_stop() {
   if (z_endstops) { endstops.hit_on_purpose(); endstops.not_homing(); z_endstops = false; }
   z_driving = jogging = false;
 }
+
+// Z offset from the print (keys): new home offset like the mod page (Z_DOWN = nozzle away = home offset smaller)
+void Renkforce::zoffset_apply(const float mm) {
+  #if HAS_M206_COMMAND
+    float zo = -home_offset.z * 1000.0f + mm * 1000.0f;
+    LIMIT(zo, -10000.0f, 10000.0f);
+    set_home_offset(Z_AXIS, -zo / 1000.0f);
+    ::settings.save();
+    SERIAL_ECHOLNPGM("Z-Offset gespeichert: ", zo / 1000.0f, " mm");
+    LCD_MESSAGE_F("Z-Offset gespeichert");
+  #else
+    UNUSED(mm);
+  #endif
+}
+
+#if !HAS_MARLINUI_MENU
+  void Renkforce::ask_zoffset_save(const float mm) {
+    SERIAL_ECHOLNPGM("Z im Druck mit den Tasten um ", mm, " mm verstellt (nicht gespeichert)");
+  }
+#endif
 
 bool Renkforce::jog(const AxisEnum axis, const float dist, const feedRate_t fr_mm_s) {
   // Same rule as the manual move of the LCD: only between G-codes (or while a pause
@@ -793,10 +819,11 @@ void Renkforce::handle_keys_now(const millis_t ms) {
       else if (printing) {
         #if ENABLED(BABYSTEPPING)
           babystep.add_mm(Z_AXIS, dir * (RF_KEY_Z_BABYSTEP));
+          key_babystep_mm += dir * (RF_KEY_Z_BABYSTEP);
         #endif
       }
       else
-        z_drive_start(dir);
+        z_drive_start(dir);   // between Z 0 (switch) and Z max, never beyond
     }
     if (TEST(released, k) && z_driving) z_drive_stop();
   }
