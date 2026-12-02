@@ -36,6 +36,8 @@
  *  M3121                     case fan off
  *  M3300 P<1..3> S<0|1>      24V FET outputs (FET3 = case fan)
  *  M3301 S<0|1>              230V output
+ *  M3901 [L] [H]             hot Z offset before the print (like Klipper HOT_Z_PROBE): random point L..H mm
+ *                            (default 30..50) from the first matrix point, 2 contacts, matrix shifted for this print
  *  M3909 [P] [S] [D]         sense offset: P threshold digits, S max offset um. P0 = off.
  *                            Switches on for the running print unless D1 (only store the values).
  *  M3911 [S] [F] [L] [H]     digit flow compensation: S flow %, F speed %, L/H digits range
@@ -236,6 +238,7 @@ bool rf_process_mcode(const uint16_t code) {
       break;
 
     case 3900: rf.z_offset_scan(); break;   // M3900 - Z offset scan: measure one point, shift the matrix
+    case 3901: rf.hot_z_probe(parser.floatval('L', 30), parser.floatval('H', 50)); break;   // M3901 - hot Z offset like Klipper HOT_Z_PROBE
 
     case 3120: rf.set_case_fan_mode(parser.seen('S') && !parser.value_bool() ? 0 : 1); break;
     case 3121: rf.set_case_fan_mode(2); break;

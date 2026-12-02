@@ -102,6 +102,7 @@ public:
   static void status_page_step(const int16_t dir);
   static void draw_status();           // HD44780 status screen (RF Repetier pages)
   static void z_offset_scan();         // M3900 (hbscan.cpp)
+  static void hot_z_probe(const float lo_mm, const float hi_mm);   // M3901 (hbscan.cpp)
   static void heatbed_scan(const uint8_t mode);   // M3010 / G29: RF Repetier heat bed scan, 0 normal, 1 PLA, 2 ABS
   static xy_pos_t scan_grid_start();   // Marlin coordinates of the first scan point
   static xy_pos_t scan_grid_spacing();

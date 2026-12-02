@@ -112,6 +112,7 @@ Serielle Verbindung zum Host **250000 Baud** (bis v1.0.3: 115200). Flashen über
   10 min warten und Matrix am Kalibrierpunkt (100/100) korrigieren.
 - Abbrechen: Zurück-Taste 1 s halten. `G29 M …` = Marlins eigenes Abtasten.
 - `M3900` Z-Offset-Scan wie Repetier `searchZOScan`, verschiebt die Matrix.
+- `M3901 [L30] [H50]` Heißmessung vor dem Druck wie Klipper `HOT_Z_PROBE` (ab v1.0.23): Zufallspunkt L..H mm (X und Y) ab dem ersten Matrixpunkt, 1. Kontakt reinigt die Düse (nur angezeigt), 2. Kontakt 2 mm weiter in X zählt. Die Matrix wird um den Unterschied verschoben, nur im RAM (gilt für diesen Druck, nicht gespeichert). Düse kalt (Soll oder Ist unter `EXTRUDE_MINTEMP`) oder Wert über 0,5 mm: Heizungen aus, Druck abgebrochen (SD und Host). Im Start-G-Code nach dem Aufheizen und `T[initial_tool]`: `G4 S45`, `M3901 L30 H50`, `M3001`. Der Config Creator schreibt das bei der Option „Heißmessung“.
 
 ## Display und Tasten wie Repetier
 

@@ -456,26 +456,10 @@ void Renkforce::heatbed_scan(const uint8_t mode) {
 // M3900 - Z offset scan (RF Repetier searchZOScan, without auto matrix leveling):
 // measure the middle point of the matrix and move the whole matrix to it.
 //
-void Renkforce::z_offset_scan() {
-  if (!bedlevel.has_mesh()) { SERIAL_ECHOLNPGM("M3900: keine Z-Matrix, zuerst Heizbett-Scan"); return; }
-  if (!rf_loadcell.ok) { SERIAL_ERROR_MSG("M3900: DMS (0x49) antwortet nicht"); return; }
-  KEEPALIVE_STATE(IN_PROCESS);
-  aborted = false; reason = nullptr; has_last = false;
-  const bool was_on = planner.leveling_active;
-  set_bed_leveling_enabled(false);
-  SoftEndstopsOff soft_off;
-  status(F("Z-Offset-Scan"));
-
-  home(F("G28"));
-  zmove(mm_steps(HBS_Z_START_MM));
-  const xy_pos_t pt = {
-    bedlevel.get_mesh_x((GRID_MAX_POINTS_X - 1) / 2) + random(-(ZOS_RAND_MM), ZOS_RAND_MM),
-    bedlevel.get_mesh_y((GRID_MAX_POINTS_Y - 1) / 2) + random(-(ZOS_RAND_MM), ZOS_RAND_MM)
-  };
-  xy_to(pt.x, pt.y);
-
+// One contact at the current XY like searchZOScan (states 10..20), with retries. z_min = Z in steps.
+static bool zos_measure(int32_t &z_min) {
   bool ok = false;
-  int32_t z_min = mm_steps(HBS_Z_START_MM);
+  z_min = mm_steps(HBS_Z_START_MM);
   retries = ZOS_RETRIES;
   for (;;) {
     int16_t p;
@@ -508,6 +492,30 @@ void Renkforce::z_offset_scan() {
     down_fast();
   }
 
+  return ok;
+}
+
+void Renkforce::z_offset_scan() {
+  if (!bedlevel.has_mesh()) { SERIAL_ECHOLNPGM("M3900: keine Z-Matrix, zuerst Heizbett-Scan"); return; }
+  if (!rf_loadcell.ok) { SERIAL_ERROR_MSG("M3900: DMS (0x49) antwortet nicht"); return; }
+  KEEPALIVE_STATE(IN_PROCESS);
+  aborted = false; reason = nullptr; has_last = false;
+  const bool was_on = planner.leveling_active;
+  set_bed_leveling_enabled(false);
+  SoftEndstopsOff soft_off;
+  status(F("Z-Offset-Scan"));
+
+  home(F("G28"));
+  zmove(mm_steps(HBS_Z_START_MM));
+  const xy_pos_t pt = {
+    bedlevel.get_mesh_x((GRID_MAX_POINTS_X - 1) / 2) + random(-(ZOS_RAND_MM), ZOS_RAND_MM),
+    bedlevel.get_mesh_y((GRID_MAX_POINTS_Y - 1) / 2) + random(-(ZOS_RAND_MM), ZOS_RAND_MM)
+  };
+  xy_to(pt.x, pt.y);
+
+  int32_t z_min;
+  const bool ok = zos_measure(z_min);
+
   float delta = 0;
   if (ok) {
     delta = (z_min - matrix_steps_here()) / spm();
@@ -533,6 +541,84 @@ void Renkforce::z_offset_scan() {
   SERIAL_ECHOLNPGM("M3900: Matrix um ", int16_t(LROUND(delta * 1000)), " um verschoben");
   rf_zmatrix.save_active();
   ui.set_status(F("Z-Offset-Scan fertig"));
+  BUZZ(100, 2000);
+}
+
+// M3901 [L<mm>] [H<mm>] - hot Z offset before the print, like Klipper HOT_Z_PROBE:
+// random point L..H mm from the first matrix point (X and Y), 1st contact cleans the nozzle (only shown),
+// 2nd contact 2 mm further in X counts. The matrix is shifted for this print only (not saved).
+// Needs a hot nozzle (target and temperature at least EXTRUDE_MINTEMP), otherwise the print is aborted.
+void Renkforce::hot_z_probe(const float lo_mm, const float hi_mm) {
+  const uint8_t e = active_extruder;
+  const celsius_t tg = thermalManager.degTargetHotend(e);
+  const celsius_float_t t = thermalManager.degHotend(e);
+  if (tg < EXTRUDE_MINTEMP || t < EXTRUDE_MINTEMP - 5) {
+    SERIAL_ERROR_MSG("M3901: Duese T", e, " ist nicht heiss (Ist ", int16_t(t), ", Soll ", tg, ", mindestens ", EXTRUDE_MINTEMP, " Grad). Druck abgebrochen.");
+    LCD_ALERTMESSAGE_F("Heissmessung: Duese kalt");
+    thermalManager.disable_all_heaters();
+    ui.abort_print();
+    return;
+  }
+  if (!bedlevel.has_mesh()) { SERIAL_ECHOLNPGM("M3901: keine Z-Matrix, zuerst Heizbett-Scan (M3010)"); return; }
+  if (!rf_loadcell.ok) { SERIAL_ERROR_MSG("M3901: DMS (0x49) antwortet nicht"); return; }
+  KEEPALIVE_STATE(IN_PROCESS);
+  aborted = false; reason = nullptr; has_last = false;
+  const bool was_on = planner.leveling_active;
+  set_bed_leveling_enabled(false);
+  SoftEndstopsOff soft_off;
+  status(F("Heissmessung"));
+
+  // Zufallspunkt im Matrix-Bereich (der zweite Punkt liegt 2 mm weiter in X)
+  randomSeed(uint32_t(millis()) ^ uint32_t(rf_loadcell.raw) ^ (uint32_t(t * 100) << 8));
+  const float lo = _MAX(0.0f, _MIN(lo_mm, hi_mm)), hi = _MAX(lo_mm, hi_mm);
+  const float x0 = bedlevel.get_mesh_x(0), y0 = bedlevel.get_mesh_y(0);
+  const float x1 = bedlevel.get_mesh_x(GRID_MAX_POINTS_X - 1) - 2.0f, y1 = bedlevel.get_mesh_y(GRID_MAX_POINTS_Y - 1);
+  const float px = _MIN(x1, x0 + lo + (hi - lo) * float(random(0, 1001)) / 1000.0f);
+  const float py = _MIN(y1, y0 + lo + (hi - lo) * float(random(0, 1001)) / 1000.0f);
+
+  home(F("G28"));
+  zmove(mm_steps(HBS_Z_START_MM));
+  xy_to(px, py);
+  int32_t z1 = 0, z2 = 0;
+  bool ok = zos_measure(z1);                   // 1. Messung: reinigt die Duese
+  float d1 = 0;
+  if (ok) {
+    d1 = (z1 - matrix_steps_here()) / spm();
+    zmove(mm_steps(HBS_Z_START_MM) - zsteps);  // anheben
+    xy_to(px + 2.0f, py);
+    ok = zos_measure(z2);                      // 2. Messung: frische Stelle, zaehlt
+  }
+  float delta = 0;
+  if (ok) {
+    delta = (z2 - matrix_steps_here()) / spm();
+    if (ABS(delta) > 0.5f) { ok = false; reason = F("Offset unplausibel (> 0,5 mm), Matrix/Duese pruefen"); }
+  }
+  if (ok) {
+    for (uint8_t x = 0; x < GRID_MAX_POINTS_X; ++x)
+      for (uint8_t y = 0; y < GRID_MAX_POINTS_Y; ++y)
+        if (!isnan(bedlevel.z_values[x][y])) bedlevel.z_values[x][y] += delta;
+    bedlevel.refresh_bed_level();
+  }
+
+  // anheben, Y home, zurueck auf Z = 0 (wie M3900)
+  zmove(mm_steps(1));
+  home(F("G28 Y"));
+  zmove_to(0);
+  set_bed_leveling_enabled(was_on);
+
+  if (!ok) {
+    SERIAL_ECHOPGM("M3901: Abbruch - ");
+    SERIAL_ECHOLNF(reason ? reason : F("Fehler"));
+    SERIAL_ERROR_MSG("Heissmessung fehlgeschlagen, Druck abgebrochen");
+    LCD_ALERTMESSAGE_F("Heissmessung Abbruch");
+    BUZZ(500, 1000);
+    thermalManager.disable_all_heaters();
+    ui.abort_print();
+    return;
+  }
+  SERIAL_ECHOLNPGM("Heissmessung bei X", int16_t(LROUND(px)), " Y", int16_t(LROUND(py)), ": 1. Messung ", int16_t(LROUND(d1 * 1000)),
+                   " um, 2. Messung ", int16_t(LROUND(delta * 1000)), " um. Matrix fuer diesen Druck um ", int16_t(LROUND(delta * 1000)), " um verschoben");
+  ui.set_status(F("Heissmessung fertig"));
   BUZZ(100, 2000);
 }
 
