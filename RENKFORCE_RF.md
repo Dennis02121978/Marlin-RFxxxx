@@ -14,7 +14,8 @@ Renkforce Config Creator (Auswahl „Marlin“). Auskommentierte Werte nehmen de
 | `RF_DUAL_CARRIAGE` | Dual-Schlitten mit nur einem Hotend (links, T0): ein Extruder, X wie T0 beim Dual (0 bis `RF_X_MAX`, z. B. RF2000 210) |
 | Dual-Geometrie | Am X-Schalter steht die linke Düse (T0) auf X 0, die rechte (T1) auf X = Versatz. `RF_X_MAX` ist der Fahrweg des Schlittens, unabhängig vom Versatz: T0 druckt X 0 bis `RF_X_MAX`, T1 Versatz bis `RF_X_MAX` + Versatz (RF2000, Versatz 33,9: T0 0–210, T1 33,9–243,9). Heizbett-Scan im Bereich von T0, alle 20 mm |
 | `RF_FILAMENT_DIA` | 1.75 / 2.85 / 3.00 mm |
-| `RF_FILAMENT_DIA_T1` | Dual: Filament rechts (T1), nur wenn anders als links. Normaler Dual-Druck braucht es nicht (der Slicer rechnet je Extruder). Klon-Druck fragt im Menü vorher nach, `M605 S2` warnt, weil T1 dort die Schritte von T0 bekommt. |
+| `RF_FILAMENT_DIA_T1` | Dual: Filament rechts (T1), nur wenn anders als links. Normaler Dual-Druck braucht es nicht (der Slicer rechnet je Extruder). Klon-Druck gibt es dann nicht (ab v1.0.21): Der Menüpunkt fehlt, `M605 S2` wird mit Fehler abgelehnt, weil T1 dort die Schritte von T0 bekäme. |
+| `RF_NOZZLE_DIA` / `RF_NOZZLE_DIA_T1` | Düse (links) und Düse rechts (T1, nur wenn anders), Vorgabe 0,4 mm. Nur für den Klon-Druck: Bei verschiedenen Düsen gibt es ihn nicht. |
 | `RF_HOTEND` | Hotend beim ersten Start: `RF_HOTEND_V1`, `RF_HOTEND_V2` (Original), `RF_HOTEND_V3` (NTC 3950), `RF_HOTEND_E3D` (Semitec 104-GT2). Ab v1.0.9 im Betrieb umschaltbar: Menü **Konfiguration → Temperaturen PID → Hotend** oder `M3930 S1..4 [T0/1]` (wie RF-Repetier-Menü „Sens.“). Setzt Thermistor (Sensor 1000, Steinhart-Hart-Fit an die Repetier-Tabellen 3/13/8, höchstens 1,1 °C Abweichung bei 150–280 °C, `M305`) und PID (Repetier HT2/HT3/HT4, `M301`). Heizbett Sensor 3 und PID 53,74/7,48/96,52 wie Repetier. Danach am besten `M303 E0 S220 C8 U1` + `M500` |
 | `RF_X_MAX`, `RF_Y_MAX`, `RF_Z_MAX` | Bauraum wie RF Repetier (`X_MAX_LENGTH_PRINT`, `Y_MAX_LENGTH`, `Z_MAX_LENGTH`), siehe „Bauraum und Home“ |
 | `RF_E_STEPS` | Extruder-Schritte/mm (32 Mikroschritte) |
@@ -138,6 +139,7 @@ Beide Hotends drucken gleichzeitig dasselbe Teil: T1 sitzt fest um den Düsenver
 - **Werkzeugwechsel:** `T1` wird im Klon-Druck ignoriert (Meldung `Klon-Druck: T1 ignoriert`).
 - **Slicer:** Profil mit einem Extruder. Alle Teile zusammen müssen in X schmaler sein als der Versatz minus etwa 2 mm (RF2000 unter 32 mm), sonst druckt T1 in das Teil von T0. Die Kopie liegt um den Versatz rechts daneben und muss noch auf das Bett passen. Marlin prüft die Breite nicht.
 - Beide Düsen müssen in Z gleich lang sein (Menü „Hotends ausrichten“).
+- **Nur mit gleichem Filament und gleicher Düse** links und rechts (ab v1.0.21). Sind `RF_FILAMENT_DIA_T1` oder `RF_NOZZLE_DIA_T1` anders als links, fehlt der Menüpunkt und `M605 S2` meldet `Klon-Druck gesperrt`. T1 bekäme sonst die Schritte von T0 und förderte falsch viel.
 
 ## Hotends ausrichten in Z (jeder Dual mit zwei Hotends)
 

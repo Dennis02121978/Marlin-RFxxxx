@@ -574,18 +574,6 @@ static void menu_rf_microsteps() {
     thermalManager.setTargetHotend(on ? thermalManager.degTargetHotend(0) : 0, 1);
     if (on) LCD_MESSAGE_F("Klon-Druck an"); else LCD_MESSAGE_F("Klon-Druck aus");
   }
-  // Links und rechts verschiedenes Filament: Im Klon-Druck bekommt T1 die Schritte von T0 und
-  // foerdert dann falsch viel (z. B. 1.75 statt 2.85 mm: 2,65x zu wenig). Vorher nachfragen.
-  static void rf_clone_on() {
-    if ((RF_FILAMENT_DIA_T1) == (RF_FILAMENT_DIA)) return rf_clone_set(true);
-    ui.goto_screen([]{
-      MenuItem_confirm::select_screen(
-        F("Trotzdem"), F("Zurück"),
-        []{ rf_clone_set(true); ui.goto_previous_screen(); }, nullptr,
-        F("T1 hat anderes Filament (" STRINGIFY(RF_FILAMENT_DIA) "/" STRINGIFY(RF_FILAMENT_DIA_T1) " mm). Menge T1 falsch!")
-      );
-    });
-  }
 #endif
 
 static void menu_rf_config() {
@@ -598,9 +586,10 @@ static void menu_rf_config() {
     if (!printingIsActive()) SUBMENU_F(F("Hotends ausrichten"), menu_rf_halign);
   #endif
   #if ENABLED(MULTI_NOZZLE_DUPLICATION)
-    if (!printingIsActive()) {
+    // Verschiedenes Filament oder verschiedene Duese links/rechts: kein Klon-Druck (T1 bekaeme die Schritte von T0)
+    if (RF_CLONE_ALLOWED() && !printingIsActive()) {
       if (extruder_duplication_enabled) ACTION_ITEM_F(F("Klon-Druck: an"), []{ rf_clone_set(false); });
-      else                              ACTION_ITEM_F(F("Klon-Druck: aus"), rf_clone_on);
+      else                              ACTION_ITEM_F(F("Klon-Druck: aus"), []{ rf_clone_set(true); });
     }
   #endif
   SUBMENU_F(F("DMS Features"), menu_rf_dms);

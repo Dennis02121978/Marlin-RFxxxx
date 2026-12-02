@@ -171,14 +171,17 @@
       if (parser.seenval('P')) duplication_e_mask = parser.value_int();   // Set the mask directly
       else if (parser.seenval('E')) duplication_e_mask = _BV(parser.value_int() + 1) - 1; // Set the mask by E index
       ena = (2 == parser.intval('S', extruder_duplication_enabled ? 2 : 0));
-      set_duplication_enabled(ena && (duplication_e_mask >= 3));
       #if ENABLED(RENKFORCE_RF)
-        // Links und rechts verschiedenes Filament: T1 bekommt die Schritte von T0 und foerdert falsch viel
-        if (extruder_duplication_enabled && (RF_FILAMENT_DIA_T1) != (RF_FILAMENT_DIA)) {
-          SERIAL_ECHO_MSG("Warnung Klon-Druck: T1 hat " STRINGIFY(RF_FILAMENT_DIA_T1) " mm, T0 " STRINGIFY(RF_FILAMENT_DIA) " mm Filament. T1 foerdert falsch viel, beide mit demselben Durchmesser drucken.");
-          LCD_ALERTMESSAGE_F("Klon: T1 anderes Filament!");
+        // Links und rechts verschiedenes Filament oder verschiedene Duese: kein Klon-Druck,
+        // T1 bekaeme die Schritte von T0 und foerderte falsch viel
+        if (ena && !RF_CLONE_ALLOWED()) {
+          ena = false;
+          SERIAL_ERROR_MSG("Klon-Druck gesperrt: T0 " STRINGIFY(RF_FILAMENT_DIA) " mm Filament / Duese " STRINGIFY(RF_NOZZLE_DIA)
+                           " mm, T1 " STRINGIFY(RF_FILAMENT_DIA_T1) " mm / " STRINGIFY(RF_NOZZLE_DIA_T1) " mm. Geht nur mit gleichem Filament und gleicher Duese.");
+          LCD_ALERTMESSAGE_F("Klon-Druck gesperrt");
         }
       #endif
+      set_duplication_enabled(ena && (duplication_e_mask >= 3));
     }
     SERIAL_ECHO_START();
     SERIAL_ECHOPGM(STR_DUPLICATION_MODE);

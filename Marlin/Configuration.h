@@ -102,8 +102,11 @@
  *  RF_FILAMENT_DIA    1.75, 2.85 or 3.00 mm
  *  RF_FILAMENT_DIA_T1 dual: filament of the right hotend (T1) if different, e.g. left 2.85, right 1.75. Marlin
  *                     prints both fine (the slicer sends mm of filament per extruder), but clone printing
- *                     (M605 S2) drives T1 with the steps of T0, so the amount of T1 is wrong. Then the
- *                     menu asks before switching clone printing on, M605 S2 warns.
+ *                     (M605 S2) drives T1 with the steps of T0, so the amount of T1 would be wrong.
+ *  RF_NOZZLE_DIA      nozzle in mm (dual: left, T0), default 0.4. Only used to allow clone printing.
+ *  RF_NOZZLE_DIA_T1   dual: right nozzle (T1) if different, e.g. left 0.4, right 0.6.
+ *                     Different filament or nozzle left/right: no clone printing (menu item hidden,
+ *                     M605 S2 refused with an error).
  *  RF_HOTEND          installed hotend at the first start, like RF Repetier EXT0_HOTEND_TYPE. Changeable at
  *                     runtime: menu Konfiguration -> Temperaturen PID -> Hotend, or M3930 S1..4 (stored):
  *                       RF_HOTEND_V1   Renkforce hotend V1 (Repetier sensor 3, PID HT2)
@@ -142,6 +145,8 @@
 //#define RF_DUAL_CARRIAGE            // dual carriage, only one hotend (left, T0)
 #define RF_FILAMENT_DIA        2.85   // mm
 //#define RF_FILAMENT_DIA_T1     1.75   // mm, right hotend (dual), only if different
+//#define RF_NOZZLE_DIA           0.4   // mm, nozzle (dual: left, T0)
+//#define RF_NOZZLE_DIA_T1        0.6   // mm, right nozzle (dual), only if different
 #define RF_HOTEND      RF_HOTEND_V2   // V1, V2 (stock), V3 or E3D at first start (menu / M3930 at runtime)
 //#define RF_X_MAX              230   // mm, X travel (single RF1000 245, RF2000 230, v2 230; dual RF1000 200, RF2000 210, v2 200)
 //#define RF_Y_MAX              245   // mm, Y travel (RF Repetier Y_MAX_LENGTH)
@@ -162,6 +167,14 @@
 #ifndef RF_FILAMENT_DIA_T1
   #define RF_FILAMENT_DIA_T1 RF_FILAMENT_DIA
 #endif
+#ifndef RF_NOZZLE_DIA
+  #define RF_NOZZLE_DIA 0.4
+#endif
+#ifndef RF_NOZZLE_DIA_T1
+  #define RF_NOZZLE_DIA_T1 RF_NOZZLE_DIA
+#endif
+// Klon-Druck nur bei gleichem Filament und gleicher Duese links und rechts (sonst gibt es ihn nicht)
+#define RF_CLONE_ALLOWED() ((RF_FILAMENT_DIA_T1) == (RF_FILAMENT_DIA) && (RF_NOZZLE_DIA_T1) == (RF_NOZZLE_DIA))
 
 #if BOTH(RF_DUAL_EXTRUDER, RF_DUAL_CARRIAGE)
   #error "RF_DUAL_EXTRUDER and RF_DUAL_CARRIAGE: choose one (RF_DUAL_CARRIAGE = dual carriage with one hotend)."
