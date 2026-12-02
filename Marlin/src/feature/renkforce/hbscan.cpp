@@ -507,6 +507,7 @@ void Renkforce::z_offset_scan() {
 
   home(F("G28"));
   zmove(mm_steps(HBS_Z_START_MM));
+  randomSeed(uint32_t(millis()) ^ uint32_t(rf_loadcell.raw));   // sonst nach jedem Einschalten dieselben Punkte
   const xy_pos_t pt = {
     bedlevel.get_mesh_x((GRID_MAX_POINTS_X - 1) / 2) + random(-(ZOS_RAND_MM), ZOS_RAND_MM),
     bedlevel.get_mesh_y((GRID_MAX_POINTS_Y - 1) / 2) + random(-(ZOS_RAND_MM), ZOS_RAND_MM)
@@ -546,7 +547,7 @@ void Renkforce::z_offset_scan() {
 
 // M3901 [L<mm>] [H<mm>] - hot Z offset before the print, like Klipper HOT_Z_PROBE:
 // random point L..H mm from the first matrix point (X and Y), 1st contact cleans the nozzle (only shown),
-// 2nd contact 2 mm further in X counts. The matrix is shifted for this print only (not saved).
+// 2nd contact 5 mm away (random direction) counts. The matrix is shifted for this print only (not saved).
 // Needs a hot nozzle (target and temperature at least EXTRUDE_MINTEMP), otherwise the print is aborted.
 void Renkforce::hot_z_probe(const float lo_mm, const float hi_mm) {
   const uint8_t e = active_extruder;
@@ -568,13 +569,15 @@ void Renkforce::hot_z_probe(const float lo_mm, const float hi_mm) {
   SoftEndstopsOff soft_off;
   status(F("Heissmessung"));
 
-  // Zufallspunkt im Matrix-Bereich (der zweite Punkt liegt 2 mm weiter in X)
+  // Zufallspunkt im Matrix-Bereich (der zweite Punkt liegt 5 mm daneben, Richtung zufaellig zwischen +X und +Y)
   randomSeed(uint32_t(millis()) ^ uint32_t(rf_loadcell.raw) ^ (uint32_t(t * 100) << 8));
   const float lo = _MAX(0.0f, _MIN(lo_mm, hi_mm)), hi = _MAX(lo_mm, hi_mm);
   const float x0 = bedlevel.get_mesh_x(0), y0 = bedlevel.get_mesh_y(0);
-  const float x1 = bedlevel.get_mesh_x(GRID_MAX_POINTS_X - 1) - 2.0f, y1 = bedlevel.get_mesh_y(GRID_MAX_POINTS_Y - 1);
+  const float x1 = bedlevel.get_mesh_x(GRID_MAX_POINTS_X - 1) - 5.0f, y1 = bedlevel.get_mesh_y(GRID_MAX_POINTS_Y - 1) - 5.0f;
   const float px = _MIN(x1, x0 + lo + (hi - lo) * float(random(0, 1001)) / 1000.0f);
   const float py = _MIN(y1, y0 + lo + (hi - lo) * float(random(0, 1001)) / 1000.0f);
+  const float dir = RADIANS(float(random(0, 91)));
+  const float px2 = px + 5.0f * cos(dir), py2 = py + 5.0f * sin(dir);
 
   home(F("G28"));
   zmove(mm_steps(HBS_Z_START_MM));
@@ -585,7 +588,7 @@ void Renkforce::hot_z_probe(const float lo_mm, const float hi_mm) {
   if (ok) {
     d1 = (z1 - matrix_steps_here()) / spm();
     zmove(mm_steps(HBS_Z_START_MM) - zsteps);  // anheben
-    xy_to(px + 2.0f, py);
+    xy_to(px2, py2);
     ok = zos_measure(z2);                      // 2. Messung: frische Stelle, zaehlt
   }
   float delta = 0;
