@@ -3662,8 +3662,10 @@
 
 /**
  * Disable all Volumetric extrusion options
+ * RF: aus. Der Slicer schickt mm Filament je Extruder. Ein "M200 D…" schaltete sonst das volumetrische
+ * Extrudieren ein (E = mm³) und es kam viel zu wenig Filament (2,85 mm: etwa 1/6).
  */
-//#define NO_VOLUMETRICS
+#define NO_VOLUMETRICS
 
 #if DISABLED(NO_VOLUMETRICS)
   /**
@@ -4383,6 +4385,6 @@
   // Boot screen like the Klipper display (rf_display.cfg: rf_splash, _RF_INFO)
   #define RF_BOOTSCREEN
   #define RF_BOOT_TITLE   "3D-Artmaker"
-  #define RF_BOOT_VERSION "v1.0.24"   // Marlin-RFxxxx release
+  #define RF_BOOT_VERSION "v1.0.25"   // Marlin-RFxxxx release
   #define RF_BOOT_STAND   "30.11.2026"
 #endif
