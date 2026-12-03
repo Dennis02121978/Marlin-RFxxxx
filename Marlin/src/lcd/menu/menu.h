@@ -175,6 +175,9 @@ class MenuEditItemBase : public MenuItemBase {
     );
     static void edit_screen(strfunc_t, loadfunc_t); // Edit value handler
   public:
+    #if ENABLED(RENKFORCE_RF)
+      static int32_t rf_min_value() { return minEditValue; }   // RF: held key rounds to the value, not to the encoder
+    #endif
     // Implementation-specific:
     // Draw the current item at specified row with edit data
     static void draw(const bool sel, const uint8_t row, FSTR_P const ftpl, const char * const inStr, const bool pgm=false);

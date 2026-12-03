@@ -124,6 +124,10 @@ Serielle Verbindung zum Host **250000 Baud** (bis v1.0.3: 115200). Flashen über
 - Menü wie Repetier: Schnelleinstellung, Position, Pause Position, Extruder, Lüfter, SD Karte, Konfiguration (bei jedem Dual mit „Hotends ausrichten“)
   (Z Kalibrierung, DMS Features, PID, Beschleunigung, Max v, Motorstrom, RGB Licht, Gehäuselüfter, 230V,
   Einst. speichern, Werkseinstellungen). Das Original-Marlin-Menü ist entfernt.
+- Hoch/runter halten (ab v1.0.26): wiederholt nach 0,5 s alle 0,3 s. Beim Ändern eines Werts (Temperaturen,
+  Lüfter, Geschw./Fluss Mul., Positionen, DMS-Werte usw.) kommen erst 5 Einzelschritte, danach 5er-Schritte auf
+  glatte Werte (200, 201 … 205, 210, 215). Kurz tippen = 1 Schritt. `RF_KEY_REPEAT_DELAY_MS`, `RF_KEY_REPEAT_MS`,
+  `RF_KEY_FAST_AFTER` in `Configuration_adv.h`. Vorher wiederholte die Taste alle 0,3 s, immer in Einzelschritten.
 - Z-Tasten: Bett fährt, solange gedrückt (auch ohne Referenzfahrt; nicht referenziert stoppt der Z-Schalter),
   referenziert nur zwischen Z 0 (Schalter) und Z max, nie darüber hinaus (ab v1.0.22).
   Im Druck 0,01 mm pro Druck (Babystep). Wurde Z im Druck mit den Tasten verstellt, fragt das Display am

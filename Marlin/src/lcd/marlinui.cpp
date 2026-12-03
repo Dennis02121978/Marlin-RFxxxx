@@ -1054,7 +1054,8 @@ void MarlinUI::init() {
 
               int32_t encoderMultiplier = 1;
 
-              if (encoderRateMultiplierEnabled) {
+              // RF: keys only, the held key steps itself (update_buttons), no 10x / 100x
+              if (encoderRateMultiplierEnabled && DISABLED(RENKFORCE_RF)) {
                 const float encoderMovementSteps = float(abs_diff) / epps;
 
                 if (lastEncoderMovementMillis) {
@@ -1373,6 +1374,27 @@ void MarlinUI::init() {
               else if (rf_select && BUTTON_PRESSED(BACK)) {
                 encoderDiff = -(ENCODER_STEPS_PER_MENU_ITEM) * pulses;
                 next_button_update_ms = now + 300;
+              }
+            #endif
+
+            #if ENABLED(RENKFORCE_RF) && ANY_BUTTON(UP, DOWN)
+              // RF: holding up/down repeats after RF_KEY_REPEAT_DELAY_MS, then every RF_KEY_REPEAT_MS.
+              // Editing a value (EDIT_ITEM_FAST, e.g. temperature): the first RF_KEY_FAST_AFTER steps
+              // are single steps, then 5 at a time to round values (200, 201 ... 205, 210, 215)
+              static uint8_t rf_held;
+              if (!(BUTTON_PRESSED(UP) || BUTTON_PRESSED(DOWN)))
+                rf_held = 0;
+              else if (encoderDiff) {
+                next_button_update_ms = now + (rf_held ? (RF_KEY_REPEAT_MS) : (RF_KEY_REPEAT_DELAY_MS));
+                if (rf_held < 255) ++rf_held;
+                #if ALL(HAS_MARLINUI_MENU, ENCODER_RATE_MULTIPLIER)
+                  if (rf_held > (RF_KEY_FAST_AFTER) && encoderRateMultiplierEnabled) {
+                    const int32_t pos = int32_t(encoderPosition) + MenuEditItemBase::rf_min_value();
+                    const uint8_t r = uint8_t(((pos % 5) + 5) % 5);
+                    const int8_t n = encoderDiff > 0 ? int8_t(5 - r) : -int8_t(r ? r : 5);
+                    encoderDiff = n * int8_t(epps);
+                  }
+                #endif
               }
             #endif
 

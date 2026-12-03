@@ -4366,6 +4366,9 @@
   #define RF_KEY_E_STEP            2.0    // mm per press
   #define RF_KEY_E_SPEED           5.0    // mm/s
   #define RF_KEY_E_HOLD_MS        1000
+  #define RF_KEY_REPEAT_DELAY_MS   500    // display keys up/down held: first repeat after this time
+  #define RF_KEY_REPEAT_MS         300    // ... then every this time
+  #define RF_KEY_FAST_AFTER          5    // editing a value: single steps first, then 5 at a time
 
   // Display: texts longer than the line scroll (selected menu item, info lines, status line, file name)
   #define RF_LCD_SCROLL
@@ -4385,6 +4388,6 @@
   // Boot screen like the Klipper display (rf_display.cfg: rf_splash, _RF_INFO)
   #define RF_BOOTSCREEN
   #define RF_BOOT_TITLE   "3D-Artmaker"
-  #define RF_BOOT_VERSION "v1.0.25"   // Marlin-RFxxxx release
-  #define RF_BOOT_STAND   "30.11.2026"
+  #define RF_BOOT_VERSION "v1.0.26"   // Marlin-RFxxxx release
+  #define RF_BOOT_STAND   "03.12.2026"
 #endif
