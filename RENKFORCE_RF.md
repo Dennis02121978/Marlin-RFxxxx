@@ -173,7 +173,7 @@ Menü **Konfiguration → Hotends ausrichten** (gebaut bei jedem `RF_DUAL_EXTRUD
 
 | Repetier | Marlin |
 |---|---|
-| DRV8711-Treiber (Software-SPI, CS high aktiv) | `drv8711.cpp`, `M906` (mA), `M350`, `M122`, `M3922` (Register lesen, Test: `M3922 R3 V384` schreibt ein Register, dezimal, nicht gespeichert); Mikroschritte Standard X/Y/Z 16, E 32, im Menü Konfiguration → Mikroschritte änderbar (Schritte/mm werden mitgerechnet, speichern mit „Einst. speichern“). Treiberüberwachung: jede Sekunde STATUS der eingeschalteten Treiber; bei Überstrom, Übertemperatur, Gate-Fehler oder 10 s Unterspannung Meldung „Treiberfehler X“, `M122`-Ausgabe und Pause. `M122` zeigt „CTRL liest falsch“, wenn die Antwort eines Treibers nicht stimmt (dann prüft die Überwachung diesen Treiber nicht) |
+| DRV8711-Treiber (Software-SPI, CS high aktiv) | `drv8711.cpp`, `M906` (mA), `M350`, `M122`, `M3922` (Register lesen, Test: `M3922 R3 V384` schreibt ein Register, dezimal, nicht gespeichert); Mikroschritte Standard X/Y/Z 16, E 32, im Menü Konfiguration → Mikroschritte änderbar (Schritte/mm werden mitgerechnet, speichern mit „Einst. speichern“). Treiberüberwachung (ab v1.0.27): jede Sekunde STATUS der eingeschalteten Treiber; bei Überstrom, Übertemperatur, Gate-Fehler oder 10 s Unterspannung Meldung „Treiberfehler X“, `M122`-Ausgabe und Pause. `M122` zeigt „CTRL liest falsch“, wenn die Antwort eines Treibers nicht stimmt (dann prüft die Überwachung diesen Treiber nicht) |
 | DMS (ADS1100, 0x49) | `loadcell.cpp`, Werte in Repetier-Digits, `M3002` |
 | Heizbett-Scan, Z-Kompensation, Z-Matrix | `hbscan.cpp`, `zmatrix.cpp` (siehe oben) |
 | `FEATURE_EMERGENCY_PAUSE` | `M3075 L H` → Pause an der Pause-Position (`M3105 X Y Z`) |
