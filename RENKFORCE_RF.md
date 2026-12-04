@@ -63,7 +63,7 @@ noch nicht am Drucker getestet (Pin und Logik sind dieselben wie in Klipper am R
 ## Geschwindigkeit und Beschleunigung
 
 X/Y höchstens **200 mm/s** und **1000 mm/s²** (`DEFAULT_MAX_FEEDRATE`, `DEFAULT_MAX_ACCELERATION`, Druck- und
-Fahrbeschleunigung 1000, ab v1.0.11; vorher 150 mm/s und 1200 mm/s²). Motorstrom ab Werk X/Y/Z/E 1800 mA (`RF_DRV8711_CURRENT`). Die Grenzen sind fest: `M203`/`M201` (auch vom Slicer) und das Menü können sie nicht
+Fahrbeschleunigung 1000, ab v1.0.11; vorher 150 mm/s und 1200 mm/s²). Motorstrom ab Werk wie RF-Repetier: X/Y 1790 mA, Z 1710 mA, E 1465 mA, RF1000 E 1790 mA (`RF_DRV8711_CURRENT`, bis v1.0.26 überall 1800 mA; ein vorhandenes EEPROM behält seine Werte bis `M502` + `M500`). Die Grenzen sind fest: `M203`/`M201` (auch vom Slicer) und das Menü können sie nicht
 überschreiten (`LIMITED_MAX_FR_EDITING`, `LIMITED_MAX_ACCEL_EDITING`), ältere Werte aus dem EEPROM werden beim
 Laden darauf begrenzt. Im Slicer am besten bis **130 mm/s**: Über USB schafft der ATmega2560 nur etwa 110 kurze
 Segmente (1 mm) pro Sekunde, darüber läuft der Puffer leer und Rundungen ruckeln. Abhilfe: in Orca „Arc fitting“
@@ -173,7 +173,7 @@ Menü **Konfiguration → Hotends ausrichten** (gebaut bei jedem `RF_DUAL_EXTRUD
 
 | Repetier | Marlin |
 |---|---|
-| DRV8711-Treiber (Software-SPI, CS high aktiv) | `drv8711.cpp`, `M906` (mA), `M350`, `M122`, `M3922` (Register lesen, Test: `M3922 R3 V384` schreibt ein Register, dezimal, nicht gespeichert); Mikroschritte Standard X/Y/Z 16, E 32, im Menü Konfiguration → Mikroschritte änderbar (Schritte/mm werden mitgerechnet, speichern mit „Einst. speichern“) |
+| DRV8711-Treiber (Software-SPI, CS high aktiv) | `drv8711.cpp`, `M906` (mA), `M350`, `M122`, `M3922` (Register lesen, Test: `M3922 R3 V384` schreibt ein Register, dezimal, nicht gespeichert); Mikroschritte Standard X/Y/Z 16, E 32, im Menü Konfiguration → Mikroschritte änderbar (Schritte/mm werden mitgerechnet, speichern mit „Einst. speichern“). Treiberüberwachung: jede Sekunde STATUS der eingeschalteten Treiber; bei Überstrom, Übertemperatur, Gate-Fehler oder 10 s Unterspannung Meldung „Treiberfehler X“, `M122`-Ausgabe und Pause. `M122` zeigt „CTRL liest falsch“, wenn die Antwort eines Treibers nicht stimmt (dann prüft die Überwachung diesen Treiber nicht) |
 | DMS (ADS1100, 0x49) | `loadcell.cpp`, Werte in Repetier-Digits, `M3002` |
 | Heizbett-Scan, Z-Kompensation, Z-Matrix | `hbscan.cpp`, `zmatrix.cpp` (siehe oben) |
 | `FEATURE_EMERGENCY_PAUSE` | `M3075 L H` → Pause an der Pause-Position (`M3105 X Y Z`) |

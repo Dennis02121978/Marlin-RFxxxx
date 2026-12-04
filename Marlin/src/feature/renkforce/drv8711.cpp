@@ -103,6 +103,10 @@ uint16_t RF_DRV8711::reg0(const uint8_t d) {
 
 bool RF_DRV8711::fault() { return !READ(DRV8711_FAULT_PIN); }
 
+PGM_P RF_DRV8711::name(const uint8_t d) { return drv_name[d]; }
+
+bool RF_DRV8711::ctrl_ok(const uint8_t d) { return read_reg(d, 0) == reg0(d); }
+
 void RF_DRV8711::init() {
   OUT_WRITE(DRV8711_RESET_PIN, LOW);
   OUT_WRITE(DRV8711_SCLK_PIN, LOW);
@@ -181,6 +185,7 @@ void RF_DRV8711::report_status(const uint8_t d) {
   }
   else
     SERIAL_ECHOPGM(" ok");
+  if (!ctrl_ok(d)) SERIAL_ECHOPGM(" (CTRL liest falsch, Status ungueltig)");
   SERIAL_EOL();
 }
 

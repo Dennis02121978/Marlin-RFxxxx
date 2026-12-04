@@ -125,6 +125,7 @@ private:
   static void handle_keys_now(const millis_t ms);
   static void handle_sample();
   static void handle_case_fan(const millis_t ms);
+  static void handle_drv_fault(const millis_t ms);
   static void handle_flow(const millis_t ms);
   static void sense_sample(const int16_t v);
   static void emergency_sample(const int16_t v);

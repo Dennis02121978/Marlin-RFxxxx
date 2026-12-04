@@ -47,6 +47,8 @@ public:
   static void clear_status(const uint8_t d);
   static void report_status(const uint8_t d);
   static bool fault();                                        // FAULTn pin (any driver)
+  static PGM_P name(const uint8_t d);                         // "X" .. "E1"
+  static bool ctrl_ok(const uint8_t d);                       // CTRL reads back as written (SDATO answer valid)
 
   static constexpr uint8_t mA_to_torque(const uint16_t mA) {
     return uint8_t(_MIN(255UL, (uint32_t(mA) * 6144UL + 50000UL) / 100000UL));

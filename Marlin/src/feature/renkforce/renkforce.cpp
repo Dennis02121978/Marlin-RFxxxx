@@ -367,6 +367,7 @@ void Renkforce::idle() {
 
   handle_flow(ms);
   handle_case_fan(ms);
+  handle_drv_fault(ms);
   #if PIN_EXISTS(RF_RGB_R)
     #if ALL(HAS_MARLINUI_MENU, HAS_MARLINUI_HD44780) && PIN_EXISTS(BTN_BACK)
       // RF Repetier backAction: the back key on the status screen toggles the white light.
@@ -556,6 +557,68 @@ void Renkforce::handle_flow(const millis_t ms) {
   if (new_feed != feedrate_percentage) feedrate_percentage = new_feed;
   flow_set_pct = new_flow;
   feed_set_pct = new_feed;
+}
+
+/**
+ * DRV8711 fault watch. On overcurrent, overtemperature or gate driver fault the DRV8711 switches
+ * its bridge off: the axis stops while the print would go on. Once per second the STATUS register
+ * of each enabled driver is read (only if CTRL reads back as written, otherwise the answer is not
+ * trusted). A sleeping driver (motor off) sets UVLO again and again and also pulls the shared FAULTn
+ * low, so FAULTn alone is no trigger, and UVLO only counts after 10 s in a row.
+ * On a fault: report (M122), pause the print, clear the flags (at most every 10 s) and write mode +
+ * current again, so the bridge works for parking. Klipper drv8711.py does the same checks.
+ */
+static bool rf_drv_enabled(const uint8_t d) {
+  switch (d) {
+    case RF_DRV_X:  return stepper.axis_is_enabled(X_AXIS);
+    case RF_DRV_Y:  return stepper.axis_is_enabled(Y_AXIS);
+    case RF_DRV_Z:  return stepper.axis_is_enabled(Z_AXIS);
+    case RF_DRV_E0: return stepper.axis_is_enabled(E_AXIS E_OPTARG(0));
+    #if HAS_MULTI_EXTRUDER
+      case RF_DRV_E1: return stepper.axis_is_enabled(E_AXIS E_OPTARG(1));
+    #endif
+    default: break;
+  }
+  return false;
+}
+
+void Renkforce::handle_drv_fault(const millis_t ms) {
+  static millis_t next_ms, cleared_ms;
+  static uint8_t on_count[RF_DRV_COUNT], uvlo_count[RF_DRV_COUNT];
+  static bool reported;
+  if (!rf_drv.initialized || PENDING(ms, next_ms)) return;
+  next_ms = ms + 1000;
+
+  uint8_t bad = 0;   // bit per driver
+  for (uint8_t d = 0; d < RF_DRV_COUNT; ++d) {
+    if (!rf_drv_enabled(d)) { on_count[d] = uvlo_count[d] = 0; continue; }
+    if (on_count[d] < 2) { ++on_count[d]; continue; }   // first check 1..2 s after the motor came on
+    if (!rf_drv.ctrl_ok(d)) continue;
+    const uint16_t st = rf_drv.read_status(d) & 0x3F;   // OTS, AOCP, BOCP, APDF, BPDF, UVLO
+    if (!st) { uvlo_count[d] = 0; continue; }
+    if (st == 0x20 && uvlo_count[d] < 10) { ++uvlo_count[d]; rf_drv.clear_status(d); continue; }
+    SBI(bad, d);
+  }
+  if (!bad) { reported = false; return; }
+  if (reported) return;
+  reported = true;
+
+  static char msg[32];
+  strcpy_P(msg, PSTR("Treiberfehler"));
+  for (uint8_t d = 0; d < RF_DRV_COUNT; ++d) if (TEST(bad, d)) {
+    rf_drv.report_status(d);
+    strcat_P(msg, PSTR(" "));
+    strcat_P(msg, rf_drv.name(d));
+  }
+  SERIAL_ERROR_MSG("RF: DRV8711 hat abgeschaltet (M122)");
+  ui.set_status(msg, true);
+  pause_print(false);
+  // Clear at most every 10 s, so a driver with a lasting short is not switched on again and again
+  if (!cleared_ms || ELAPSED(ms, cleared_ms + 10000UL)) {
+    cleared_ms = ms ? ms : 1;
+    for (uint8_t d = 0; d < RF_DRV_COUNT; ++d) if (TEST(bad, d)) rf_drv.clear_status(d);
+    rf_drv.refresh();
+  }
 }
 
 //
