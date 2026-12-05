@@ -165,6 +165,16 @@ Flashen die eigenen Werte wieder senden (`M350` vor `M92`) und `M500`.
   am RF1000 mit 16 Zeichen), die Statuszeile (`M117`, Meldungen) und den Dateinamen auf Seite 4 und im SD-Menü
   (`SCROLL_LONG_FILENAMES`). Tempo `RF_LCD_SCROLL_MS`, Pause `RF_LCD_SCROLL_PAUSE`.
 
+## Objekte im Druck abbrechen (ab v1.0.28)
+
+Marlin `CANCEL_OBJECTS` (`M486`). In Orca **Prozess → Andere → Objekte beschriften (Label objects)** auf
+**Firmware-specific** stellen, dann schreibt Orca zu jedem Objekt `M486 S<n>` in den G-Code. Im Druck erscheint im
+Display unter **Schnelleinstellung** und **SD Karte** der Punkt **Objekt abbrechen** (nur bei mehr als einem Objekt),
+mit Rückfrage je Objekt. Ein abgebrochenes Objekt wird übersprungen: keine Extrusion, nur Leerfahrten. Gilt für Druck
+von der SD-Karte und vom Host. Per G-Code: `M486 P<n>` bricht Objekt n ab, `M486 C` das gerade gedruckte, `M486 U<n>`
+nimmt es zurück. `CANCEL_OBJECTS_REPORTING` ist aus, damit die Statuszeile nicht bei jedem Objektwechsel überschrieben
+wird.
+
 ## Klon-Druck (jeder Dual mit zwei Hotends)
 
 Beide Hotends drucken gleichzeitig dasselbe Teil: T1 sitzt fest um den Düsenversatz (RF2000 33,9 mm) rechts neben T0 und fährt mit, sein Extruder bekommt dieselben Schritte wie T0 (Marlin `MULTI_NOZZLE_DUPLICATION`, bei `RF_DUAL_EXTRUDER` eingeschaltet).

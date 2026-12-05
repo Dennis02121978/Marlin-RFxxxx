@@ -68,6 +68,16 @@ static uint16_t m_u16, m_u16b;
 
 // ---- confirmations ------------------------------------------------------------------------
 
+#if ENABLED(CANCEL_OBJECTS)
+  // Objekte im Druck abbrechen (M486): Marlins Liste der Objekte aus dem G-Code (Orca: Objekte beschriften)
+  #include "../cancel_object.h"
+  void menu_cancelobject();
+  #define RF_CANCEL_OBJECT_ITEM() do{ if (printingIsActive() && cancelable.object_count > 1) \
+    SUBMENU_F(F("Objekt abbrechen"), []{ editable.int8 = -1; ui.goto_screen(menu_cancelobject); }); }while(0)
+#else
+  #define RF_CANCEL_OBJECT_ITEM() NOOP
+#endif
+
 static void menu_rf_abort() {
   START_MENU();
   BACK_ITEM_F(F("Nein"));
@@ -140,6 +150,7 @@ static void menu_rf_quick() {
   START_MENU();
   BACK_ITEM_F(F("Hauptmenü"));
   if (printingIsActive()) SUBMENU_F(F("Druck abbrechen"), menu_rf_abort);
+  RF_CANCEL_OBJECT_ITEM();
   GCODES_ITEM_F(F("Home alle"), FPSTR(G28_STR));
   GCODES_ITEM_F(F("Motoren ausschalten"), F("M84"));
   if (!printingIsActive()) GCODES_ITEM_F(F("Objekt ausgeben"), F("M3079"));
@@ -243,6 +254,7 @@ static void menu_rf_fan() {
     if (printingIsActive() && !printingIsPaused()) ACTION_ITEM_F(F("Druck pausieren"), ui.pause_print);
     if (printingIsPaused()) ACTION_ITEM_F(F("Druck fortsetzen"), ui.resume_print);
     if (printingIsActive()) SUBMENU_F(F("Druck abbrechen"), menu_rf_abort);
+    RF_CANCEL_OBJECT_ITEM();
     END_MENU();
   }
 #endif

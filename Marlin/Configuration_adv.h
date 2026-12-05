@@ -3901,9 +3901,9 @@
  *
  * Implement M486 to allow Marlin to skip objects
  */
-//#define CANCEL_OBJECTS
+#define CANCEL_OBJECTS   // RF: M486, cancel single objects while printing (Orca: "Label objects" = "Firmware-specific"), menu "Objekt abbrechen"
 #if ENABLED(CANCEL_OBJECTS)
-  #define CANCEL_OBJECTS_REPORTING // Emit the current object as a status message
+  //#define CANCEL_OBJECTS_REPORTING // Emit the current object as a status message (RF: off, keeps the status line)
 #endif
 
 /**
