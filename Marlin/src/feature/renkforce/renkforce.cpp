@@ -184,18 +184,24 @@ void Renkforce::apply_settings() {
 }
 
 //
-// Melody at the print end (like Klipper RF_MELODY): C6 E6 G6 C7. SD prints: M1001, host prints: M3925 from the
-// end G-code of the Config Creator. Played at most once per minute (SD file with M3925 and M1001).
+// Melody at the print end (like Klipper RF_MELODY): "Shave and a Haircut - two bits" (C G G A G - B C, one octave
+// up), twice. SD prints: M1001, host prints: M3925 from the end G-code of the Config Creator. Played at most once
+// per minute (SD file with M3925 and M1001). The tone queue waits when it is full.
 //
 void Renkforce::play_melody(const bool force) {
   static millis_t last_ms;
   if (!force && (!settings.melody || (last_ms && PENDING(millis(), last_ms + 60000UL)))) return;
   last_ms = millis() | 1;
-  #if HAS_BUZZER
-    BUZZ(150, 1047); BUZZ(40, 0);
-    BUZZ(150, 1319); BUZZ(40, 0);
-    BUZZ(150, 1568); BUZZ(40, 0);
-    BUZZ(350, 2093);
+  #if HAS_SOUND
+    static const uint16_t shave[][2] PROGMEM = {   // ms, Hz (0 = rest)
+      { 400, 2093 }, { 100, 0 }, { 150, 1568 }, { 100, 0 }, { 150, 1568 }, { 100, 0 }, { 400, 1760 }, { 100, 0 },
+      { 400, 1568 }, { 600, 0 }, { 400, 1976 }, { 100, 0 }, { 400, 2093 }
+    };
+    for (uint8_t r = 0; r < 2; ++r) {
+      if (r) BUZZ(900, 0);
+      for (uint8_t i = 0; i < COUNT(shave); ++i)
+        BUZZ(pgm_read_word(&shave[i][0]), pgm_read_word(&shave[i][1]));
+    }
   #endif
 }
 

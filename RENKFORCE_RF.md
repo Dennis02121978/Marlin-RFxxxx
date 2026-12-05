@@ -170,7 +170,7 @@ Flashen die eigenen Werte wieder senden (`M350` vor `M92`) und `M500`.
 - **Tastenton:** kurzer, leiser Klick bei jedem Tastendruck (Display-Tasten über Marlins `LCD_FEEDBACK_FREQUENCY_*`,
   2 ms / 5 kHz, Z-, E-, Pause- und Weiter-Taste in `renkforce.cpp`). `SPEAKER` ist an: der Summer wird mit der
   Tonfrequenz getaktet, so hat die Melodie verschiedene Tonhöhen.
-- **Melodie am Druckende:** C6 E6 G6 C7 (`Renkforce::play_melody`, Ton-Warteschlange `TONE_QUEUE_LENGTH 10`). SD-Druck:
+- **Melodie am Druckende:** „Shave and a Haircut – two bits“ (C G G A G – H C eine Oktave hoch), zweimal (`Renkforce::play_melody`, Ton-Warteschlange `TONE_QUEUE_LENGTH 10`). SD-Druck:
   aus `M1001`. Host-Druck: `M3925` im End-G-Code (Config Creator). Höchstens einmal pro Minute.
 - **Schalten:** Menü Konfiguration → Tastenton / Melodie Ende, `M3924 K0|1 M0|1`, im EEPROM (`M500`). `M3925 P1` spielt
   die Melodie auch, wenn sie aus ist.
