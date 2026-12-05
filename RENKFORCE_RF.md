@@ -115,6 +115,32 @@ Serielle Verbindung zum Host **250000 Baud** (bis v1.0.3: 115200). Flashen über
 - Kein volumetrisches Extrudieren (`NO_VOLUMETRICS`, ab v1.0.25): `M200` gibt es nicht mehr. Der Slicer schickt mm Filament je Extruder (Durchmesser im Filamentprofil). Vorher schaltete ein `M200 D…` das Volumetrische ein und es kam viel zu wenig Filament.
 - `M3901 [L30] [H50]` Heißmessung vor dem Druck wie Klipper `HOT_Z_PROBE` (ab v1.0.23): Zufallspunkt L..H mm (X und Y) ab dem ersten Matrixpunkt, 1. Kontakt reinigt die Düse (nur angezeigt), 2. Kontakt 5 mm daneben (Richtung zufällig, bis v1.0.23 2 mm weiter in X) zählt. Die Matrix wird um den Unterschied verschoben, nur im RAM (gilt für diesen Druck, nicht gespeichert). Düse kalt (Soll oder Ist unter `EXTRUDE_MINTEMP`) oder Wert über 0,5 mm: Heizungen aus, Druck abgebrochen (SD und Host). Im Start-G-Code nach dem Aufheizen und `T[initial_tool]`: `G4 S45`, `M3901 L30 H50`, `M3001`. Der Config Creator schreibt das bei der Option „Heißmessung“.
 
+## DMS-Werkzeuge wie Repetier (ab v1.0.28)
+
+`src/feature/renkforce/dmstools.cpp` und `renkforce.cpp`, Werte in Repetier-Digits:
+
+- **Digit-Z-Kompensation (`M3920 S0|1`, ab Werk an):** Der DMS biegt sich unter der Kraft auf die Düse, die Düse sinkt
+  (Repetier: etwa 0,05 mm bei 5500 Digits). Während des Drucks mit eingeschalteter Z-Kompensation gibt `zcomp_update`
+  dem Bett zusätzlich |Digits| / 131072 mm (höchstens 0,23 mm) als Babysteps, gemittelt wie Repetier (Summe aus 4,
+  davon 3/4 behalten). `RF_DIGIT_ZCOMP_*` in `Configuration_adv.h`. Menü DMS Features → Digit Z CMP.
+- **Not-Stopp Z/E (`M3076 S<min> P<max>`, Standard ±12500, 0/0 = aus):** Mittel aus 2 Messwerten. Außerhalb der
+  Grenzen lässt der Schritt-Interrupt keine Extruder-Schritte mehr hinaus (`rf_e_skip`, `stepper.cpp`, auch im
+  Linear-Advance-Interrupt). Fährt dabei Z: sofort stoppen, Bett 5 mm runter, `kill()` (Neustart nötig), wie
+  Repetier `doEmergencyStop`. Menü DMS Features → Not-Stopp Z/E.
+- **Startlinie (`M3912 [S P E F I Y]`):** braucht G28 und Z-Kompensation. Linien ab X 15 auf Y 23 (T1 1 mm dahinter)
+  in Z 0,352, E je 200 mm Linie (10–30, Standard 20, für 2,85 mm, bei anderem Filament auf gleiches Volumen
+  umgerechnet). Fluss und Tempo folgen dem DMS (Flow-Kompensation kurz auf S..P Digits, Fluss −75 %, Tempo −90 %).
+  Die Taste Weiter überspringt den Rest. Danach Fluss und Tempo 100 %, `G92 E0`.
+- **Filament laden (`M3913 [F P]`):** heiße Düse nötig. DMS nullen, in 0,05-mm-Schritten mit F mm/s (1) schieben,
+  bis |Digits| > P (2000) oder 65 mm. Pause oder Weiter bricht ab. Menü Extruder → Laden bis DMS.
+- **Kaltzug (`M3914 [P]`):** Hotend auf 90 °C (wartet auch beim Abkühlen), Kaltextrusion kurz erlaubt, DMS nullen,
+  langsam ziehen (0,3 mm/s, ab 5 mm schneller, bis 20 mm/s). Zugkraft über P (4000): 3,33 °C wärmer (nur solange
+  unter 10 mm gezogen), sonst bis zu 5 Wiederholungen. Höchstens 240 °C und 100 mm, Hotend am Ende aus. Menü
+  Extruder → Kaltzug sanft.
+
+Das EEPROM-Layout ändert sich mit v1.0.28 (neue Werte für Digit-Z und Not-Stopp): Vorher `M503` sichern, nach dem
+Flashen die eigenen Werte wieder senden (`M350` vor `M92`) und `M500`.
+
 ## Display und Tasten wie Repetier
 
 - Startbild (Würfel, Titel, Version, Ladebalken, Marlin-Version), Texte `RF_BOOT_*` in `Configuration_adv.h`.
@@ -185,8 +211,8 @@ Menü **Konfiguration → Hotends ausrichten** (gebaut bei jedem `RF_DUAL_EXTRUD
 | Z-Max-Endschalter (RF2000 / v2) | ab v1.0.12, siehe oben |
 | SD-Karte im Drucker | Marlin `SDSUPPORT` |
 
-Nicht übertragen: Fräsmodus/Werkstück-Scan, `M3901`/`M3902`, `M3912`–`M3914`, `M3939`, `M3309`,
-Not-Stopp Z/E, `FEATURE_DIGIT_Z_COMPENSATION`, Wartungsintervall.
+Nicht übertragen: Fräsmodus/Werkstück-Scan, `M3902`, `M3939` (Viskositätstest), Temperaturausgleich der
+Druckplatte, `M3029`, Wartungsintervall. (`M3901` ist hier die Heißmessung, nicht die Repetier-Konfiguration für M3900.)
 
 ## Vor dem ersten Druck prüfen
 

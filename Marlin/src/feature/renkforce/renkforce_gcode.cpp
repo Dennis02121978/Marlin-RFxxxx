@@ -41,6 +41,11 @@
  *  M3909 [P] [S] [D]         sense offset: P threshold digits, S max offset um. P0 = off.
  *                            Switches on for the running print unless D1 (only store the values).
  *  M3911 [S] [F] [L] [H]     digit flow compensation: S flow %, F speed %, L/H digits range
+ *  M3912 [S P E F I Y]       start line, flow / speed by the load cell (dmstools.cpp)
+ *  M3913 [F] [P]             load filament until the load cell shows P digits (dmstools.cpp)
+ *  M3914 [P]                 cold pull, warmer step by step while the force is over P digits (dmstools.cpp)
+ *  M3920 [S0|1]              digit Z compensation off / on (RF Repetier menu "Digit-Z-CMP"), without S: report
+ *  M3076 [S<min>] [P<max>]   emergency stop Z/E limits in digits like RF Repetier, S0 P0 = off
  *  M3930 [S<1..4>] [T<e>] [A0]  hotend type like RF Repetier menu "Sens.": 1 V1, 2 V2 (stock), 3 V3 (NTC 3950),
  *                            4 E3D (Semitec 104GT-2). Sets thermistor (M305) and PID (M301); A0 = only store the type.
  *                            Not saved, M500 saves. Without S: report.
@@ -258,6 +263,26 @@ bool rf_process_mcode(const uint16_t code) {
       }
       SERIAL_ECHOPGM("Hotend T", e, ": ");
       SERIAL_ECHOLNF(rf.hotend_name(rf.settings.hotend[e]));
+    } break;
+
+    case 3912: rf.start_line(); break;
+    case 3913: rf.load_filament(); break;
+    case 3914: rf.cold_pull(); break;
+
+    case 3920:
+      if (parser.seen('S')) rf.settings.digit_zcomp = parser.value_bool();
+      SERIAL_ECHOPGM("Digit-Z-Kompensation ");
+      SERIAL_ECHOF(rf.settings.digit_zcomp ? F("an") : F("aus"));
+      SERIAL_ECHOLNPGM(", aktuell ", int16_t(_MIN(rf.digit_zcomp_digits * (1000.0f / (RF_DIGIT_ZCOMP_DIV)), 1000.0f * (RF_DIGIT_ZCOMP_MAX_MM))), " um");
+      break;
+
+    case 3076: {   // like RF Repetier: S = min, P = max, both 0 = off
+      int32_t lo = parser.seenval('S') ? parser.value_int() : rf.settings.estop_min,
+              hi = parser.seenval('P') ? parser.value_int() : rf.settings.estop_max;
+      if (!lo && !hi) rf.settings.estop_min = rf.settings.estop_max = 0;
+      else if (lo < hi && lo >= -32000 && hi <= 32000) { rf.settings.estop_min = lo; rf.settings.estop_max = hi; }
+      else SERIAL_ECHOLNPGM("M3076: min < max noetig");
+      SERIAL_ECHOLNPGM("Not-Stopp Z/E: ", rf.settings.estop_min, " .. ", rf.settings.estop_max, " digits (0/0 = aus)");
     } break;
 
     case 3909: {

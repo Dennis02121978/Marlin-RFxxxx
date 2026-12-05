@@ -208,6 +208,10 @@ static void menu_rf_extruder() {
       GCODES_ITEM_F(F("Filament entladen"), F("M702"));
     }
   #endif
+  if (!printingIsActive()) {
+    GCODES_ITEM_F(F("Laden bis DMS"), F("M3913"));      // RF Repetier M3913
+    GCODES_ITEM_F(F("Kaltzug sanft"), F("M3914"));      // RF Repetier M3914 ("Max. 210 C/Soft")
+  }
   EDIT_ITEM_FAST_F(int3, F("Fluss Mul."), &planner.flow_percentage[active_extruder], 10, 999, []{ planner.refresh_e_factor(active_extruder); });
   if (!printingIsActive()) GCODES_ITEM_F(F("Setze E Ursprung"), F("G92 E0"));
   END_MENU();
@@ -292,6 +296,17 @@ static void menu_rf_epause() {
   END_MENU();
 }
 
+static void menu_rf_estop() {
+  START_MENU();
+  BACK_ITEM_F(F("DMS Features"));
+  // RF Repetier M3076: no E steps, stop on Z moves outside these limits (default +-12500), 0/0 = off
+  m_u16 = uint16_t(-rf.settings.estop_min);
+  EDIT_ITEM_FAST_F(uint16_5, F("Min -digits"), &m_u16, 0, 32000, []{ rf.settings.estop_min = -int16_t(m_u16); });
+  m_u16b = uint16_t(rf.settings.estop_max);
+  EDIT_ITEM_FAST_F(uint16_5, F("Max digits"), &m_u16b, 0, 32000, []{ rf.settings.estop_max = int16_t(m_u16b); });
+  END_MENU();
+}
+
 static void menu_rf_flowcmp() {
   START_MENU();
   BACK_ITEM_F(F("DMS Features"));
@@ -311,6 +326,8 @@ static void menu_rf_dms() {
   SUBMENU_F(F("SenseOffset"), menu_rf_sense);
   SUBMENU_F(F("Notfall Pause"), menu_rf_epause);
   SUBMENU_F(F("Digit Flow CMP"), menu_rf_flowcmp);
+  EDIT_ITEM_F(bool, F("Digit Z CMP"), &rf.settings.digit_zcomp);
+  SUBMENU_F(F("Not-Stopp Z/E"), menu_rf_estop);
   EDIT_ITEM_FAST_F(int4, F("Sonde digits"), &rf.settings.probe_trigger, 5, 5000);
   END_MENU();
 }

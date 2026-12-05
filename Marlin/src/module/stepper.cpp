@@ -464,8 +464,16 @@ xyze_int8_t Stepper::count_direction{0};
   #define W_APPLY_STEP(v,Q) W_STEP_WRITE(v)
 #endif
 
+#if ENABLED(RENKFORCE_RF)
+  // RF emergency stop Z/E (M3076): while the load cell force is far too high no extruder steps go out
+  extern volatile bool rf_e_skip;
+  #define RF_E_SKIP() rf_e_skip
+#else
+  #define RF_E_SKIP() false
+#endif
+
 #if DISABLED(MIXING_EXTRUDER)
-  #define E_APPLY_STEP(v,Q) E_STEP_WRITE(stepper_extruder, v)
+  #define E_APPLY_STEP(v,Q) do{ if (!RF_E_SKIP() || (v) == INVERT_E_STEP_PIN) E_STEP_WRITE(stepper_extruder, v); }while(0)
 #endif
 
 #define CYCLES_TO_NS(CYC) (1000UL * (CYC) / ((F_CPU) / 1000000))
@@ -2640,7 +2648,7 @@ uint32_t Stepper::block_phase_isr() {
       la_delta_error -= advance_divisor;
 
       // Set the STEP pulse ON
-      E_STEP_WRITE(TERN(MIXING_EXTRUDER, mixer.get_next_stepper(), stepper_extruder), !INVERT_E_STEP_PIN);
+      if (!RF_E_SKIP()) E_STEP_WRITE(TERN(MIXING_EXTRUDER, mixer.get_next_stepper(), stepper_extruder), !INVERT_E_STEP_PIN);
     }
 
     TERN_(I2S_STEPPER_STREAM, i2s_push_sample());

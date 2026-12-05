@@ -55,6 +55,8 @@ bool Renkforce::ready; // = false
 bool Renkforce::sense_enabled;
 float Renkforce::sense_offset;
 float Renkforce::dyn_flow = 1.0f, Renkforce::dyn_feed = 1.0f;
+int16_t Renkforce::digit_zcomp_digits;
+volatile bool rf_e_skip;   // read by the stepper ISR (E_APPLY_STEP, advance ISR)
 
 namespace {
   // ---- state that does not need to be visible outside -------------------------------------
@@ -89,6 +91,14 @@ namespace {
   uint8_t flow_count, flow_index;
   int16_t flow_set_pct = 100, feed_set_pct = 100;   // what we wrote last
   int16_t user_flow_pct = 100, user_feed_pct = 100;
+
+  // digit Z compensation (RF Repetier: sum of 4, then 3/4 of it kept)
+  int32_t dz_sum;
+  uint8_t dz_n;
+
+  // emergency stop Z/E
+  int16_t estop_last;
+  bool estop_active;
 
   // case fan
   millis_t fan_off_ms;
@@ -148,6 +158,9 @@ void Renkforce::reset_settings() {
   for (uint8_t c = 0; c < RF_RGB_COLORS; ++c) for (uint8_t i = 0; i < 3; ++i) settings.rgb[c][i] = rgb_def[c][i];
   settings.case_light = ENABLED(CASE_LIGHT_DEFAULT_ON);
   for (uint8_t e = 0; e < EXTRUDERS; ++e) settings.hotend[e] = RF_HOTEND;   // M305/M301 defaults follow RF_HOTEND too
+  settings.digit_zcomp = RF_DIGIT_ZCOMP_DEFAULT;
+  settings.estop_min   = RF_EMERGENCY_STOP_MIN;
+  settings.estop_max   = RF_EMERGENCY_STOP_MAX;
   apply_settings();
 }
 
@@ -233,6 +246,10 @@ void Renkforce::report_settings(const bool forReplay) {
   SERIAL_ECHOLNPGM(" P", settings.sense_threshold, " S", settings.sense_max_um, " A", settings.sense_auto, " D1");
   _RF_ECHO_CMD("  M3911");
   SERIAL_ECHOLNPGM(" S", settings.flow_percent, " F", settings.feed_percent, " L", settings.flow_min, " H", settings.flow_max);
+  _RF_ECHO_CMD("  M3920");
+  SERIAL_ECHOLNPGM(" S", settings.digit_zcomp);
+  _RF_ECHO_CMD("  M3076");
+  SERIAL_ECHOLNPGM(" S", settings.estop_min, " P", settings.estop_max);
   #if PIN_EXISTS(RF_RGB_R)
     if (!forReplay) { SERIAL_ECHO_MSG("; Renkforce RGB light: mode, colors heating/printing/cooling/idle/manual:"); }
     _RF_ECHO_CMD("  M3308");
@@ -303,6 +320,10 @@ void Renkforce::on_homing() {
       const xyz_pos_t p = { planner.get_axis_position_mm(X_AXIS), planner.get_axis_position_mm(Y_AXIS), planner.get_axis_position_mm(Z_AXIS) };
       const float f = planner.fade_scaling_factor_for_z(p.z);
       if (f) target = LROUND(f * bedlevel.get_z_correction(p) * planner.settings.axis_steps_per_mm[Z_AXIS]);
+      // RF Repetier FEATURE_DIGIT_Z_COMPENSATION: the load cell bends under the force, the bed gives way (Z +)
+      if (settings.digit_zcomp && printing_now() && rf_loadcell.ok)
+        target += LROUND(_MIN(digit_zcomp_digits * (1.0f / (RF_DIGIT_ZCOMP_DIV)), float(RF_DIGIT_ZCOMP_MAX_MM))
+                         * planner.settings.axis_steps_per_mm[Z_AXIS]);
     }
     const int32_t d = constrain(target - zcomp_applied, -15000L, 15000L);
     if (!d) return;
@@ -388,7 +409,10 @@ void Renkforce::idle() {
 }
 
 void Renkforce::handle_sample() {
+  if (estop_active) return;   // emergency stop runs (planner.synchronize() calls idle())
   const int16_t v = rf_loadcell.value();
+  estop_sample(v);
+  digit_sample(v);
   emergency_sample(v);
   if (sense_enabled) sense_sample(v);
   flow_buf[flow_index] = v;
@@ -414,6 +438,50 @@ void Renkforce::emergency_sample(const int16_t v) {
     SERIAL_ECHOLNPGM("RF: Notfall-Pause, DMS ", avg, " ausserhalb ", settings.pause_min, "..", settings.pause_max);
     pause_print(true);
   }
+}
+
+//
+// Digit Z compensation (RF Repetier FEATURE_DIGIT_Z_COMPENSATION): running average of the force like Repetier
+// (sum of 4 samples, 3/4 of it kept). zcomp_update() turns it into Z steps.
+//
+void Renkforce::digit_sample(const int16_t v) {
+  if (!printing_now()) { dz_sum = 0; dz_n = 0; digit_zcomp_digits = 0; return; }
+  dz_sum += v;
+  if (++dz_n < 4) return;
+  const int16_t avg = int16_t(dz_sum / 4);
+  dz_sum = int32_t(avg) * 3;
+  dz_n = 3;
+  digit_zcomp_digits = ABS(avg);   // Repetier: always positive (a load cell mounted the other way round)
+}
+
+//
+// Emergency stop Z/E (RF Repetier FEATURE_EMERGENCY_STOP_Z_AND_E, M3076). Average of 2 samples (~125 ms):
+//  - outside the limits: the stepper ISR skips extruder steps (rf_e_skip), the filament is not pushed further
+//  - and Z is moving: stop at once, bed 5 mm down, everything off (Repetier doEmergencyStop, reset needed)
+//
+void Renkforce::estop_sample(const int16_t v) {
+  const int16_t avg = int16_t((int32_t(v) + estop_last) / 2);
+  estop_last = v;
+  if ((!settings.estop_min && !settings.estop_max) || !rf_loadcell.ok) { rf_e_skip = false; return; }
+  const bool out = (settings.estop_min && avg < settings.estop_min) || (settings.estop_max && avg > settings.estop_max);
+  if (out != rf_e_skip) {
+    rf_e_skip = out;
+    if (out) SERIAL_ECHOLNPGM("RF Not-Stopp: DMS ", avg, " ausserhalb ", settings.estop_min, "..", settings.estop_max, ", Extruder steht");
+    else     SERIAL_ECHOLNPGM("RF Not-Stopp: DMS wieder im Bereich, Extruder laeuft");
+  }
+  if (!out || !stepper.axis_is_moving(Z_AXIS)) return;
+
+  estop_active = true;
+  rf_e_skip = false;
+  SERIAL_ERROR_MSG("Not-Stopp Z: DMS ", avg, " bei Z-Fahrt, Bett 5 mm runter, alles aus");
+  planner.quick_stop();
+  set_current_from_steppers_for_axis(ALL_AXES_ENUM);
+  sync_plan_position();
+  current_position.z += 5.0f;   // like Repetier moveAxis(+5 mm), also without homing
+  if (axis_is_trusted(Z_AXIS)) NOMORE(current_position.z, float(Z_MAX_POS));
+  planner.buffer_line(current_position, homing_feedrate(Z_AXIS));
+  planner.synchronize();
+  kill(F("Not-Stopp Z (DMS)"));
 }
 
 void Renkforce::pause_print(const bool emergency) {
@@ -827,6 +895,20 @@ bool Renkforce::jog(const AxisEnum axis, const float dist, const feedRate_t fr_m
   jogging = true;
   line_to_current_position(fr_mm_s);
   return true;
+}
+
+// Pause or Continue key held down right now (raw read): aborts the DMS tools (dmstools.cpp)
+bool Renkforce::abort_key() {
+  return !READ(RF_KEY_PAUSE_PIN) || !READ(RF_KEY_CONTINUE_PIN);
+}
+
+void Renkforce::flow_reset() {
+  dyn_flow = dyn_feed = 1.0f;
+  const uint8_t e = active_extruder;
+  if (planner.flow_percentage[e] == flow_set_pct) planner.set_flow(e, user_flow_pct);
+  if (feedrate_percentage == feed_set_pct) feedrate_percentage = user_feed_pct;
+  flow_set_pct = planner.flow_percentage[e];
+  feed_set_pct = feedrate_percentage;
 }
 
 void Renkforce::handle_keys(const millis_t ms) {

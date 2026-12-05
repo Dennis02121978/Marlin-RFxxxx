@@ -4352,6 +4352,25 @@
   #endif
   #define RF_FLOW_COMP_MIN_Z        0.2   // mm, only above this Z
 
+  // Digit Z compensation (RF Repetier FEATURE_DIGIT_Z_COMPENSATION, M3920): the load cell bends under the force on the
+  // nozzle and the nozzle sinks (RF Repetier: ~0.05 mm at 5500 digits). While printing with Z compensation on, the bed
+  // gives way by |digits| / RF_DIGIT_ZCOMP_DIV mm (averaged like Repetier), at most RF_DIGIT_ZCOMP_MAX_MM.
+  #define RF_DIGIT_ZCOMP_DEFAULT   true   // RF Repetier: on
+  #define RF_DIGIT_ZCOMP_DIV     131072   // digits per mm (Repetier: steps >> 17)
+  #define RF_DIGIT_ZCOMP_MAX_MM    0.23   // Repetier: 600 Z steps
+
+  // Emergency stop Z/E (RF Repetier FEATURE_EMERGENCY_STOP_Z_AND_E, M3076 S<min> P<max>, 0/0 = off).
+  // Force outside MIN..MAX: no extruder steps. If Z moves at the same time: stop, bed 5 mm down, everything off
+  // (like Repetier, reset needed). Lies outside the emergency pause limits.
+  #define RF_EMERGENCY_STOP_MIN  -12500   // RF Repetier EMERGENCY_STOP_DIGITS_MIN
+  #define RF_EMERGENCY_STOP_MAX   12500   // RF Repetier EMERGENCY_STOP_DIGITS_MAX
+
+  // Start line M3912, load filament M3913, cold pull M3914 (RF Repetier)
+  #define RF_STARTLINE_Z          0.352   // mm, RF Repetier AUTOADJUST_STARTMADEN_AUSSCHLUSS
+  #define RF_STARTLINE_REF_DIA     2.85   // filament of the RF Repetier E values (E per 200 mm line)
+  #define RF_COLDPULL_MIN_TEMP       90   // C, RF Repetier UI_SET_EXTRUDER_MIN_TEMP_UNMOUNT
+  #define RF_COLDPULL_MAX_TEMP      240   // C, RF Repetier UI_SET_EXTRUDER_MAX_TEMP_UNMOUNT
+
   // Z compensation like RF Repetier: moves are not changed or split, Z follows the heat bed matrix at the
   // real XY position of the steppers in the background (babysteps, ~1000 steps/s). Without it Marlin splits
   // every move and Z (the bed) jerks at every piece.
@@ -4389,6 +4408,6 @@
   // Boot screen like the Klipper display (rf_display.cfg: rf_splash, _RF_INFO)
   #define RF_BOOTSCREEN
   #define RF_BOOT_TITLE   "3D-Artmaker"
-  #define RF_BOOT_VERSION "v1.0.27"   // Marlin-RFxxxx release
+  #define RF_BOOT_VERSION "v1.0.28"   // Marlin-RFxxxx release
   #define RF_BOOT_STAND   "03.12.2026"
 #endif

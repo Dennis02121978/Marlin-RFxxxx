@@ -26,6 +26,9 @@
  *  - Emergency pause when the load cell force is too high (M3075)
  *  - Sense offset: lift Z in the first layer when the nozzle presses the bed (M3909)
  *  - Digit flow compensation: flow / speed depending on the extrusion pressure (M3911)
+ *  - Digit Z compensation: the bed gives way by the bending of the load cell (M3920)
+ *  - Emergency stop Z/E: no E steps / stop on Z moves when the force is far too high (M3076)
+ *  - Start line (M3912), load filament until the load cell reacts (M3913), cold pull (M3914)
  *  - Z keys, E keys, Pause and Continue keys next to the display
  *  - Case fan (M3120 / M3121), 24V FET outputs (M3300), 230V output (M3301)
  *
@@ -54,6 +57,8 @@ typedef struct {
   uint8_t  rgb[5][3];                     // heating, printing, cooling, idle, manual  M3303..M3307
   bool     case_light;                    // X19 light at power on  M355
   uint8_t  hotend[EXTRUDERS];             // RF_HOTEND_V1..E3D per extruder  M3930
+  bool     digit_zcomp;                   // digit Z compensation on  M3920
+  int16_t  estop_min, estop_max;          // digits, 0/0 = off  M3076 S P
 } rf_settings_t;
 
 // Hotend types like the RF Repetier menu "Sens." (thermistor fit + PID of Repetier HT2/HT3/HT4)
@@ -108,6 +113,14 @@ public:
   static xy_pos_t scan_grid_spacing();
   static void sense_disable();
 
+  // RF Repetier DMS tools (dmstools.cpp)
+  static void start_line();            // M3912 [S P E F I Y]
+  static void load_filament();         // M3913 [F P]
+  static void cold_pull();             // M3914 [P]
+  static bool abort_key();             // Pause or Continue key pressed (also held) - for the tools above
+  static void flow_reset();            // flow compensation factors back to 100 % at once
+  static int16_t digit_zcomp_digits;   // averaged |digits| for the digit Z compensation
+
   #if USE_Z_MAX
     // Z max switch (lower end of the table): the bed never moves further down
     static bool z_max_hit();
@@ -129,11 +142,14 @@ private:
   static void handle_flow(const millis_t ms);
   static void sense_sample(const int16_t v);
   static void emergency_sample(const int16_t v);
+  static void estop_sample(const int16_t v);
+  static void digit_sample(const int16_t v);
   static void z_drive_start(const int8_t dir);
   static void z_drive_stop();
 };
 
 extern Renkforce rf;
+extern volatile bool rf_e_skip;   // emergency stop Z/E: the stepper ISR skips extruder steps (stepper.cpp)
 
 bool rf_process_mcode(const uint16_t code);   // true when the M-code was handled
 
