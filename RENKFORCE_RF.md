@@ -169,12 +169,12 @@ Flashen die eigenen Werte wieder senden (`M350` vor `M92`) und `M500`.
 
 Beide Hotends drucken gleichzeitig dasselbe Teil: T1 sitzt fest um den Düsenversatz (RF2000 33,9 mm) rechts neben T0 und fährt mit, sein Extruder bekommt dieselben Schritte wie T0 (Marlin `MULTI_NOZZLE_DUPLICATION`, bei `RF_DUAL_EXTRUDER` eingeschaltet).
 
-- **Einschalten:** Menü **Konfiguration → Klon-Druck: aus** (wird zu „Klon-Druck: an“), nur außerhalb eines Drucks. Oder per G-Code `M605 S2` am Anfang des Start-G-Codes, vor den Temperaturen. Ausschalten mit `M605 S0` oder im Menü. Nach dem Ausschalten des Druckers ist der Klon-Druck aus.
+- **Einschalten:** Menü **Konfiguration → Klon-Druck: aus**, nur außerhalb eines Drucks. Ab v1.0.28 kommt vorher ein Hinweis: nur bei gleicher Düse und gleichem Filament links und rechts, sonst druckt T1 nicht richtig, und die Hotends müssen in Z ausgerichtet sein. Erst „Ja, einschalten“ schaltet ein (wird zu „Klon-Druck: an“). `M605 S2` gibt denselben Hinweis in der Konsole und kurz im Display aus. Die Firmware kennt nur die Werte aus der Configuration.h, nicht die wirklich eingebaute Düse. Oder per G-Code `M605 S2` am Anfang des Start-G-Codes, vor den Temperaturen. Ausschalten mit `M605 S0` oder im Menü. Nach dem Ausschalten des Druckers ist der Klon-Druck aus.
 - **Temperatur:** `M104`/`M109` für T0 setzen T1 auf dieselbe Temperatur, `M109` wartet auf beide.
 - **Werkzeugwechsel:** `T1` wird im Klon-Druck ignoriert (Meldung `Klon-Druck: T1 ignoriert`).
 - **Slicer:** Profil mit einem Extruder. Alle Teile zusammen müssen in X schmaler sein als der Versatz minus etwa 2 mm (RF2000 unter 32 mm), sonst druckt T1 in das Teil von T0. Die Kopie liegt um den Versatz rechts daneben und muss noch auf das Bett passen. Marlin prüft die Breite nicht.
 - Beide Düsen müssen in Z gleich lang sein (Menü „Hotends ausrichten“).
-- **Nur mit gleichem Filament und gleicher Düse** links und rechts (ab v1.0.21). Sind `RF_FILAMENT_DIA_T1` oder `RF_NOZZLE_DIA_T1` anders als links, fehlt der Menüpunkt und `M605 S2` meldet `Klon-Druck gesperrt`. T1 bekäme sonst die Schritte von T0 und förderte falsch viel.
+- **Nur mit gleichem Filament und gleicher Düse** links und rechts (ab v1.0.21). Sind `RF_FILAMENT_DIA_T1` oder `RF_NOZZLE_DIA_T1` anders als links, steht im Menü **Klon: gesperrt** mit den Werten von T0 und T1 (ab v1.0.28, vorher fehlte der Punkt), und `M605 S2` meldet `Klon-Druck gesperrt`. T1 bekäme sonst die Schritte von T0 und förderte falsch viel.
 
 ## Hotends ausrichten in Z (jeder Dual mit zwei Hotends)
 

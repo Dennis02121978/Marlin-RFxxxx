@@ -610,6 +610,36 @@ void Renkforce::ask_zoffset_save(const float mm) {
     thermalManager.setTargetHotend(on ? thermalManager.degTargetHotend(0) : 0, 1);
     if (on) LCD_MESSAGE_F("Klon-Druck an"); else LCD_MESSAGE_F("Klon-Druck aus");
   }
+
+  // Vor dem Einschalten: T1 bekommt die Schritte von T0. Das passt nur bei gleicher Duese und gleichem
+  // Filament links und rechts, sonst foerdert T1 falsch viel. Die Config kennt nur die eingetragenen Werte.
+  static void menu_rf_clone_confirm() {
+    START_MENU();
+    STATIC_ITEM_F(F("Nur bei gleicher"), SS_LEFT);
+    STATIC_ITEM_F(F("Düse+gleichem"), SS_LEFT);
+    STATIC_ITEM_F(F("Filament L und R"), SS_LEFT);
+    STATIC_ITEM_F(F("Sonst druckt T1"), SS_LEFT);
+    STATIC_ITEM_F(F("nicht richtig."), SS_LEFT);
+    STATIC_ITEM_F(F("Hotends in Z"), SS_LEFT);
+    STATIC_ITEM_F(F("ausgerichtet?"), SS_LEFT);
+    ACTION_ITEM_F(F("Ja, einschalten"), []{ rf_clone_set(true); ui.go_back(); });
+    BACK_ITEM_F(F("Abbrechen"));
+    END_MENU();
+  }
+
+  // Config mit verschiedener Duese oder verschiedenem Filament: erklaeren, warum es keinen Klon-Druck gibt
+  static void menu_rf_clone_locked() {
+    START_MENU();
+    BACK_ITEM_F(F("Konfiguration"));
+    STATIC_ITEM_F(F("Klon-Druck geht"), SS_LEFT);
+    STATIC_ITEM_F(F("nur bei gleicher"), SS_LEFT);
+    STATIC_ITEM_F(F("Düse+gleichem"), SS_LEFT);
+    STATIC_ITEM_F(F("Filament L und R"), SS_LEFT);
+    STATIC_ITEM_F(F("T0 " STRINGIFY(RF_FILAMENT_DIA) "/" STRINGIFY(RF_NOZZLE_DIA)), SS_LEFT);
+    STATIC_ITEM_F(F("T1 " STRINGIFY(RF_FILAMENT_DIA_T1) "/" STRINGIFY(RF_NOZZLE_DIA_T1)), SS_LEFT);
+    STATIC_ITEM_F(F("(Filament/Düse)"), SS_LEFT);
+    END_MENU();
+  }
 #endif
 
 static void menu_rf_config() {
@@ -623,9 +653,10 @@ static void menu_rf_config() {
   #endif
   #if ENABLED(MULTI_NOZZLE_DUPLICATION)
     // Verschiedenes Filament oder verschiedene Duese links/rechts: kein Klon-Druck (T1 bekaeme die Schritte von T0)
-    if (RF_CLONE_ALLOWED() && !printingIsActive()) {
-      if (extruder_duplication_enabled) ACTION_ITEM_F(F("Klon-Druck: an"), []{ rf_clone_set(false); });
-      else                              ACTION_ITEM_F(F("Klon-Druck: aus"), []{ rf_clone_set(true); });
+    if (!printingIsActive()) {
+      if (!RF_CLONE_ALLOWED())          SUBMENU_F(F("Klon: gesperrt"), menu_rf_clone_locked);
+      else if (extruder_duplication_enabled) ACTION_ITEM_F(F("Klon-Druck: an"), []{ rf_clone_set(false); });
+      else                              SUBMENU_F(F("Klon-Druck: aus"), menu_rf_clone_confirm);
     }
   #endif
   SUBMENU_F(F("DMS Features"), menu_rf_dms);

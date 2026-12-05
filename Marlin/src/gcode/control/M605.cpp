@@ -180,6 +180,12 @@
                            " mm, T1 " STRINGIFY(RF_FILAMENT_DIA_T1) " mm / " STRINGIFY(RF_NOZZLE_DIA_T1) " mm. Geht nur mit gleichem Filament und gleicher Duese.");
           LCD_ALERTMESSAGE_F("Klon-Druck gesperrt");
         }
+        // Die Config kennt nur die eingetragenen Werte: Hinweis bei jedem Einschalten
+        if (ena && !extruder_duplication_enabled) {
+          SERIAL_ECHOLNPGM("echo:Klon-Druck: nur mit gleicher Duese und gleichem Filament links und rechts, sonst druckt T1 "
+                           "nicht richtig (T1 bekommt die Schritte von T0). Beide Hotends in Z ausrichten.");
+          LCD_MESSAGE_F("Klon: gleiche Düse+Fil.!");
+        }
       #endif
       set_duplication_enabled(ena && (duplication_e_mask >= 3));
     }
