@@ -187,8 +187,10 @@
 
   // 230V output and 24V FET outputs (Repetier M3300 / M3301)
   #define RF_OUTPUT_230V_PIN                   3  // PE5  P230
-  #define RF_FET1_PIN                         33  // PC4  OUT3 X42
-  #define RF_FET2_PIN                         32  // PC5  OUT4 X44
+  #if ENABLED(RF_FET_OUTPUTS)   // only when something is connected (Config Creator option)
+    #define RF_FET1_PIN                       33  // PC4  OUT3 X42
+    #define RF_FET2_PIN                       32  // PC5  OUT4 X44
+  #endif
   #define RF_FET3_PIN                         58  // PF4  OUT5 X45 (= case fan)
 #endif
 

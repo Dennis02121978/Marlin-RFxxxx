@@ -157,6 +157,7 @@
 #define RF_PREHEAT_HOTEND       200   // C, preheat 1 (PLA)
 #define RF_PREHEAT_BED           60   // C
 #define RF_RGB_LIGHT                  // RGB light (RF2000 / RF2000 v2)
+//#define RF_FET_OUTPUTS                // 24V outputs X42 / X44 (M3300, menu), RF2000 / RF2000 v2
 #define RF_EMERGENCY_PAUSE_MIN -11000 // digits, 0 = off (M3075 L)
 #define RF_EMERGENCY_PAUSE_MAX  11000 // digits, 0 = off (M3075 H)
 #define RF_FLOW_COMP_FLOW_PERCENT 0   // %, 0 = off (M3911 S)
@@ -2790,7 +2791,7 @@
 // If you have a speaker that can produce tones, enable it here.
 // By default Marlin assumes you have a buzzer with a fixed frequency.
 //
-//#define SPEAKER   // RF: active buzzer (PE3 high = beep), no SPEAKER
+#define SPEAKER   // RF: buzzer clocked at the tone frequency (key click, melody with pitch like Klipper rf_beeper)
 
 //
 // The duration and frequency for the UI feedback sound.
@@ -2799,8 +2800,8 @@
 // Note: Test audio output with the G-Code:
 //  M300 S<frequency Hz> P<duration ms>
 //
-//#define LCD_FEEDBACK_FREQUENCY_DURATION_MS 2
-//#define LCD_FEEDBACK_FREQUENCY_HZ 5000
+#define LCD_FEEDBACK_FREQUENCY_DURATION_MS 2   // RF: short, soft key tone (menu Tastenton / M3924 K)
+#define LCD_FEEDBACK_FREQUENCY_HZ 5000
 
 //=============================================================================
 //======================== LCD / Controller Selection =========================

@@ -46,6 +46,8 @@
  *  M3914 [P]                 cold pull, warmer step by step while the force is over P digits (dmstools.cpp)
  *  M3920 [S0|1]              digit Z compensation off / on (RF Repetier menu "Digit-Z-CMP"), without S: report
  *  M3076 [S<min>] [P<max>]   emergency stop Z/E limits in digits like RF Repetier, S0 P0 = off
+ *  M3924 [K0|1] [M0|1]       key tone (K) and melody at the print end (M) on / off, without: report (M500 saves)
+ *  M3925 [P1]                play the melody of the print end (end G-code), P1 = also when switched off
  *  M3930 [S<1..4>] [T<e>] [A0]  hotend type like RF Repetier menu "Sens.": 1 V1, 2 V2 (stock), 3 V3 (NTC 3950),
  *                            4 E3D (Semitec 104GT-2). Sets thermistor (M305) and PID (M301); A0 = only store the type.
  *                            Not saved, M500 saves. Without S: report.
@@ -264,6 +266,16 @@ bool rf_process_mcode(const uint16_t code) {
       SERIAL_ECHOPGM("Hotend T", e, ": ");
       SERIAL_ECHOLNF(rf.hotend_name(rf.settings.hotend[e]));
     } break;
+
+    case 3924:
+      if (parser.seen('K')) { rf.settings.key_tone = parser.value_bool(); rf_key_tone = rf.settings.key_tone; }
+      if (parser.seen('M')) rf.settings.melody = parser.value_bool();
+      SERIAL_ECHOPGM("Tastenton ");
+      SERIAL_ECHOF(rf.settings.key_tone ? F("an") : F("aus"));
+      SERIAL_ECHOPGM(", Melodie am Druckende ");
+      SERIAL_ECHOLNF(rf.settings.melody ? F("an") : F("aus"));
+      break;
+    case 3925: rf.play_melody(parser.boolval('P')); break;
 
     case 3912: rf.start_line(); break;
     case 3913: rf.load_filament(); break;

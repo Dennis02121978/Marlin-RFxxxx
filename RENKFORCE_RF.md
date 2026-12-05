@@ -165,6 +165,22 @@ Flashen die eigenen Werte wieder senden (`M350` vor `M92`) und `M500`.
   am RF1000 mit 16 Zeichen), die Statuszeile (`M117`, Meldungen) und den Dateinamen auf Seite 4 und im SD-Menü
   (`SCROLL_LONG_FILENAMES`). Tempo `RF_LCD_SCROLL_MS`, Pause `RF_LCD_SCROLL_PAUSE`.
 
+## Tastenton und Melodie (ab v1.0.28)
+
+- **Tastenton:** kurzer, leiser Klick bei jedem Tastendruck (Display-Tasten über Marlins `LCD_FEEDBACK_FREQUENCY_*`,
+  2 ms / 5 kHz, Z-, E-, Pause- und Weiter-Taste in `renkforce.cpp`). `SPEAKER` ist an: der Summer wird mit der
+  Tonfrequenz getaktet, so hat die Melodie verschiedene Tonhöhen.
+- **Melodie am Druckende:** C6 E6 G6 C7 (`Renkforce::play_melody`, Ton-Warteschlange `TONE_QUEUE_LENGTH 10`). SD-Druck:
+  aus `M1001`. Host-Druck: `M3925` im End-G-Code (Config Creator). Höchstens einmal pro Minute.
+- **Schalten:** Menü Konfiguration → Tastenton / Melodie Ende, `M3924 K0|1 M0|1`, im EEPROM (`M500`). `M3925 P1` spielt
+  die Melodie auch, wenn sie aus ist.
+
+## 24-V-Ausgänge X42 / X44 (ab v1.0.28 nur auf Wunsch)
+
+`RF_FET_OUTPUTS` in der Configuration.h (Config Creator: „24-V-Ausgänge X42 / X44 einbinden“, nur RF2000 / RF2000 v2):
+dann gibt es `M3300 P1|2 S0|1` und im Menü Konfiguration „X42 Mosfet1“ / „X44 Mosfet2“. Ohne den Schalter sind die
+Pins PC4 / PC5 nicht belegt. Der 230-V-Ausgang (`M3301`) bleibt immer.
+
 ## Objekte im Druck abbrechen (ab v1.0.28)
 
 Marlin `CANCEL_OBJECTS` (`M486`). In Orca **Prozess → Andere → Objekte beschriften (Label objects)** auf
@@ -216,7 +232,7 @@ Menü **Konfiguration → Hotends ausrichten** (gebaut bei jedem `RF_DUAL_EXTRUD
 | `FEATURE_SENSIBLE_PRESSURE` (Sense Offset) | `M3909 P S A` über Babysteps |
 | `FEATURE_DIGIT_FLOW_COMPENSATION` | `M3911 S F L H` |
 | `FEATURE_ZERO_DIGITS` | DMS wird bei Druckstart genullt |
-| Gehäuselüfter `M3120/M3121`, FETs `M3300`, 230V `M3301` | wie Repetier |
+| Gehäuselüfter `M3120/M3121`, FETs `M3300` (ab v1.0.28 mit `RF_FET_OUTPUTS`), 230V `M3301` | wie Repetier |
 | Ausgeben `M3079`, `M3060`, `M3070` | vorhanden |
 | Z-Max-Endschalter (RF2000 / v2) | ab v1.0.12, siehe oben |
 | SD-Karte im Drucker | Marlin `SDSUPPORT` |

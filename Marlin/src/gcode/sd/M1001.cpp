@@ -29,6 +29,9 @@
 #include "../../module/printcounter.h"
 #include "../../module/temperature.h"
 #include "../../sd/cardreader.h"
+#if ENABLED(RENKFORCE_RF)
+  #include "../../feature/renkforce/renkforce.h"
+#endif
 
 #ifdef SD_FINISHED_RELEASECOMMAND
   #include "../queue.h"
@@ -80,6 +83,8 @@ void GcodeSuite::M1001() {
 
   // Stop the print job timer
   process_subcommands_now(F("M77"));
+
+  TERN_(RENKFORCE_RF, rf.play_melody(false));   // RF: melody at the print end (menu Melodie Ende, M3924 M)
 
   // Set the progress bar "done" state
   TERN_(SET_PROGRESS_PERCENT, ui.set_progress_done());

@@ -57,6 +57,7 @@ float Renkforce::sense_offset;
 float Renkforce::dyn_flow = 1.0f, Renkforce::dyn_feed = 1.0f;
 int16_t Renkforce::digit_zcomp_digits;
 volatile bool rf_e_skip;   // read by the stepper ISR (E_APPLY_STEP, advance ISR)
+bool rf_key_tone = true;   // MarlinUI::chirp() (marlinui.h)
 
 namespace {
   // ---- state that does not need to be visible outside -------------------------------------
@@ -161,6 +162,8 @@ void Renkforce::reset_settings() {
   settings.digit_zcomp = RF_DIGIT_ZCOMP_DEFAULT;
   settings.estop_min   = RF_EMERGENCY_STOP_MIN;
   settings.estop_max   = RF_EMERGENCY_STOP_MAX;
+  settings.key_tone    = true;
+  settings.melody      = true;
   apply_settings();
 }
 
@@ -176,7 +179,24 @@ void Renkforce::apply_settings() {
   #if PIN_EXISTS(RF_RGB_R)
     if (ready) rf_rgb.set_mode(settings.rgb_mode);
   #endif
+  rf_key_tone = settings.key_tone;
   rf_drv.refresh();   // no reset at runtime, the drivers would lose their microstep position
+}
+
+//
+// Melody at the print end (like Klipper RF_MELODY): C6 E6 G6 C7. SD prints: M1001, host prints: M3925 from the
+// end G-code of the Config Creator. Played at most once per minute (SD file with M3925 and M1001).
+//
+void Renkforce::play_melody(const bool force) {
+  static millis_t last_ms;
+  if (!force && (!settings.melody || (last_ms && PENDING(millis(), last_ms + 60000UL)))) return;
+  last_ms = millis() | 1;
+  #if HAS_BUZZER
+    BUZZ(150, 1047); BUZZ(40, 0);
+    BUZZ(150, 1319); BUZZ(40, 0);
+    BUZZ(150, 1568); BUZZ(40, 0);
+    BUZZ(350, 2093);
+  #endif
 }
 
 //
@@ -250,6 +270,8 @@ void Renkforce::report_settings(const bool forReplay) {
   SERIAL_ECHOLNPGM(" S", settings.digit_zcomp);
   _RF_ECHO_CMD("  M3076");
   SERIAL_ECHOLNPGM(" S", settings.estop_min, " P", settings.estop_max);
+  _RF_ECHO_CMD("  M3924");
+  SERIAL_ECHOLNPGM(" K", settings.key_tone, " M", settings.melody);
   #if PIN_EXISTS(RF_RGB_R)
     if (!forReplay) { SERIAL_ECHO_MSG("; Renkforce RGB light: mode, colors heating/printing/cooling/idle/manual:"); }
     _RF_ECHO_CMD("  M3308");
@@ -935,6 +957,7 @@ void Renkforce::handle_keys_now(const millis_t ms) {
   for (uint8_t k = 0; k < K_COUNT; ++k) {
     if (TEST(pressed, k)) { key_down_ms[k] = ms; key_holding[k] = false; }
   }
+  if (pressed) ui.chirp();   // short, soft key tone (menu Tastenton, M3924 K)
 
   // Z keys like RF Repetier (moveZAction): Z_UP moves the bed up (Z smaller), Z_DOWN moves it down.
   //  - mod page of the status screen: Z offset -/+ 5 um (zOffsetMinusAction / zOffsetPlusAction)
@@ -958,7 +981,6 @@ void Renkforce::handle_keys_now(const millis_t ms) {
           LIMIT(zo, -10000.0f, 10000.0f);
           set_home_offset(Z_AXIS, -zo / 1000.0f);
           zo_dirty = true;
-          BUZZ(10, 4000);
         #endif
       }
       else if (printing) {

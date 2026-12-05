@@ -240,6 +240,10 @@ public:
   #endif
 
   static void chirp() {
+    #if ENABLED(RENKFORCE_RF)
+      extern bool rf_key_tone;   // RF: key tone on / off (menu Tastenton, M3924 K)
+      if (!rf_key_tone) return;
+    #endif
     TERN_(HAS_CHIRP, TERN(USE_MARLINUI_BUZZER, buzz, BUZZ)(LCD_FEEDBACK_FREQUENCY_DURATION_MS, LCD_FEEDBACK_FREQUENCY_HZ));
   }
 

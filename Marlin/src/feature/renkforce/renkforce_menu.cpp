@@ -685,6 +685,16 @@ static void menu_rf_config() {
   #endif
   m_u8 = rf.settings.case_fan_mode;
   EDIT_ITEM_F(uint8, F("Gehäusel. 0A 1E 2A"), &m_u8, 0, 2, []{ rf.set_case_fan_mode(m_u8); });
+  EDIT_ITEM_F(bool, F("Tastenton"), &rf.settings.key_tone, []{ rf_key_tone = rf.settings.key_tone; ui.chirp(); });
+  EDIT_ITEM_F(bool, F("Melodie Ende"), &rf.settings.melody, []{ if (rf.settings.melody) rf.play_melody(true); });
+  #if PIN_EXISTS(RF_FET1)
+    {
+      static bool f1, f2;
+      f1 = READ(RF_FET1_PIN); f2 = READ(RF_FET2_PIN);
+      EDIT_ITEM_F(bool, F("X42 Mosfet1"), &f1, []{ rf.set_output(1, f1); });
+      EDIT_ITEM_F(bool, F("X44 Mosfet2"), &f2, []{ rf.set_output(2, f2); });
+    }
+  #endif
   #if PIN_EXISTS(RF_OUTPUT_230V)
     m_bool = READ(RF_OUTPUT_230V_PIN);
     EDIT_ITEM_F(bool, F("230V Ausgang"), &m_bool, []{ rf.set_output(0, m_bool); });

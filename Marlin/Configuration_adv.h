@@ -4365,6 +4365,10 @@
   #define RF_EMERGENCY_STOP_MIN  -12500   // RF Repetier EMERGENCY_STOP_DIGITS_MIN
   #define RF_EMERGENCY_STOP_MAX   12500   // RF Repetier EMERGENCY_STOP_DIGITS_MAX
 
+  // Key tone (short click on every key, LCD_FEEDBACK_* in Configuration.h) and melody at the print end,
+  // both switchable in the menu (Konfiguration) and with M3924 K<0|1> M<0|1>, M3925 plays the melody.
+  #define TONE_QUEUE_LENGTH 10
+
   // Start line M3912, load filament M3913, cold pull M3914 (RF Repetier)
   #define RF_STARTLINE_Z          0.352   // mm, RF Repetier AUTOADJUST_STARTMADEN_AUSSCHLUSS
   #define RF_STARTLINE_REF_DIA     2.85   // filament of the RF Repetier E values (E per 200 mm line)

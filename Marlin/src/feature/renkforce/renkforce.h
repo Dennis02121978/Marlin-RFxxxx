@@ -59,6 +59,8 @@ typedef struct {
   uint8_t  hotend[EXTRUDERS];             // RF_HOTEND_V1..E3D per extruder  M3930
   bool     digit_zcomp;                   // digit Z compensation on  M3920
   int16_t  estop_min, estop_max;          // digits, 0/0 = off  M3076 S P
+  bool     key_tone;                      // short tone on every key  M3924 K
+  bool     melody;                        // melody at the print end  M3924 M
 } rf_settings_t;
 
 // Hotend types like the RF Repetier menu "Sens." (thermistor fit + PID of Repetier HT2/HT3/HT4)
@@ -119,6 +121,7 @@ public:
   static void cold_pull();             // M3914 [P]
   static bool abort_key();             // Pause or Continue key pressed (also held) - for the tools above
   static void flow_reset();            // flow compensation factors back to 100 % at once
+  static void play_melody(const bool force);   // print end (M1001, M3925), only when settings.melody (or force)
   static int16_t digit_zcomp_digits;   // averaged |digits| for the digit Z compensation
 
   #if USE_Z_MAX
@@ -149,7 +152,8 @@ private:
 };
 
 extern Renkforce rf;
-extern volatile bool rf_e_skip;   // emergency stop Z/E: the stepper ISR skips extruder steps (stepper.cpp)
+extern volatile bool rf_e_skip;
+extern bool rf_key_tone;          // = settings.key_tone, read by MarlinUI::chirp()   // emergency stop Z/E: the stepper ISR skips extruder steps (stepper.cpp)
 
 bool rf_process_mcode(const uint16_t code);   // true when the M-code was handled
 
