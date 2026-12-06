@@ -1,0 +1,2 @@
+recursive-include octoprint_rfheatmap/templates *
+recursive-include octoprint_rfheatmap/static *

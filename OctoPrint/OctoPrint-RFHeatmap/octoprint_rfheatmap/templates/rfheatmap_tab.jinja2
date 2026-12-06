@@ -1,0 +1,36 @@
+<div class="rfh">
+  <div class="rfh-bar">
+    <select class="input-medium" data-bind="options: slots, optionsText: 'n', optionsValue: 'v', value: slot"></select>
+    <button class="btn btn-primary" data-bind="click: read, enable: canUse"><i class="fa fa-download"></i> Lesen</button>
+    <button class="btn" data-bind="click: select, enable: canSelect" title="M3009"><i class="fa fa-check"></i> Als aktive Matrix setzen</button>
+    <div class="btn-group rfh-view">
+      <button class="btn" data-bind="css: {active: view() === '2d'}, click: function () { view('2d'); }">Heatmap</button>
+      <button class="btn" data-bind="css: {active: view() === '3d'}, click: function () { view('3d'); }">3D</button>
+    </div>
+    <span class="rfh-busy" data-bind="visible: busy"><i class="fa fa-spinner fa-spin"></i> lese …</span>
+  </div>
+  <div class="alert" data-bind="visible: !printerState.isOperational()">Drucker nicht verbunden.</div>
+  <div class="alert alert-error" data-bind="visible: error, text: error"></div>
+
+  <div data-bind="visible: data">
+    <div class="rfh-3d" data-bind="visible: view() === '3d'">
+      <label>Drehen <input type="range" min="-180" max="180" step="5" data-bind="value: angle, valueUpdate: 'input'"></label>
+      <label>Überhöhung <input type="range" min="10" max="150" step="5" data-bind="value: exaggerate, valueUpdate: 'input'"></label>
+    </div>
+    <div class="rfh-canvas"><canvas id="rfheatmap_canvas"></canvas></div>
+    <div class="rfh-stats" data-bind="with: stats">
+      <span>Punkte: <b data-bind="text: points"></b></span>
+      <span>tiefster Wert: <b data-bind="text: min"></b> mm</span>
+      <span>höchster Wert: <b data-bind="text: max"></b> mm</span>
+      <span>Verzug (höchster − tiefster): <b data-bind="text: range"></b> mm</span>
+      <span>Mittel: <b data-bind="text: mean"></b> mm</span>
+    </div>
+    <div class="rfh-stats" data-bind="with: data">
+      <span>Gezeigt: <b data-bind="text: slot ? 'Matrix ' + slot : 'aktive Matrix'"></b></span>
+      <span>Aktiv im Drucker: <b data-bind="text: active ? 'Matrix ' + active : 'keine (nur im Speicher)'"></b></span>
+      <span>Z-Kompensation: <b data-bind="text: comp ? 'an' : 'aus'"></b></span>
+      <span data-bind="visible: ms && ms_now && ms !== ms_now" class="text-warning">Matrix mit 1/<span data-bind="text: ms"></span> Z-Mikroschritten gemessen, jetzt 1/<span data-bind="text: ms_now"></span> (umgerechnet).</span>
+    </div>
+    <p class="muted">Werte in mm wie in der Firmware (M3013 P1). Vorne ist unten, links ist X 0. Neu messen am Display: Konfiguration → Z Kalibrierung → Matrix Scan.</p>
+  </div>
+</div>

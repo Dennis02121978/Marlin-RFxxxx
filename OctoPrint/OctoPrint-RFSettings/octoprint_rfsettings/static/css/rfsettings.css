@@ -1,0 +1,12 @@
+.rfs .rfs-bar { margin-bottom: 10px; }
+.rfs .rfs-msg { margin-left: 10px; color: #666; }
+.rfs .rfs-pending { margin-bottom: 10px; }
+.rfs .rfs-grid { display: flex; flex-wrap: wrap; gap: 0 24px; }
+.rfs fieldset { flex: 1 1 300px; min-width: 280px; margin-bottom: 14px; }
+.rfs legend { font-size: 16px; line-height: 28px; margin-bottom: 6px; }
+.rfs label { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+.rfs label.checkbox { display: block; }
+.rfs label input[type=number] { margin-bottom: 4px; }
+.rfs .rfs-table td, .rfs .rfs-table th { vertical-align: middle; }
+.rfs .rfs-table select { margin-bottom: 0; }
+.rfs p.muted { font-size: 12px; margin-bottom: 6px; }

@@ -1,0 +1,10 @@
+.rfh .rfh-bar { margin-bottom: 10px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.rfh .rfh-bar select { margin-bottom: 0; }
+.rfh .rfh-view { margin-left: 12px; }
+.rfh .rfh-busy { color: #666; margin-left: 8px; }
+.rfh .rfh-canvas { width: 100%; }
+.rfh canvas { display: block; max-width: 100%; }
+.rfh .rfh-3d { display: flex; gap: 24px; }
+.rfh .rfh-3d input { width: 180px; }
+.rfh .rfh-stats { margin-top: 8px; display: flex; flex-wrap: wrap; gap: 4px 18px; }
+.rfh p.muted { margin-top: 8px; font-size: 12px; }

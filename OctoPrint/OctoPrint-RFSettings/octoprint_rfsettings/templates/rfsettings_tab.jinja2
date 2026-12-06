@@ -1,0 +1,93 @@
+<div class="rfs">
+  <div class="rfs-bar">
+    <button class="btn" data-bind="click: read, enable: canUse"><i class="fa fa-download"></i> Vom Drucker lesen</button>
+    <button class="btn btn-primary" data-bind="click: save, enable: canSave() && pending().length"><i class="fa fa-save"></i> Speichern (M500)</button>
+    <button class="btn" data-bind="click: reset, enable: loaded() && pending().length"><i class="fa fa-undo"></i> Verwerfen</button>
+    <span class="rfs-msg" data-bind="text: message"></span>
+  </div>
+  <div class="alert alert-error" data-bind="visible: error, text: error"></div>
+  <div class="alert" data-bind="visible: !printerState.isOperational()">Drucker nicht verbunden.</div>
+  <div class="alert alert-info" data-bind="visible: loaded() && (printerState.isPrinting() || printerState.isPaused())">Während eines Drucks wird nichts gespeichert.</div>
+  <div class="rfs-pending" data-bind="visible: pending().length">
+    Wird gesendet: <code data-bind="text: pending().join('  ·  ')"></code>
+  </div>
+
+  <div data-bind="visible: loaded">
+    <div class="rfs-grid">
+      <fieldset>
+        <legend>Filament und Düse</legend>
+        <p class="muted">Für den Klon-Druck müssen beide Seiten gleich sein. Wird sofort im EEPROM gespeichert.</p>
+        <table class="table table-condensed rfs-table">
+          <tr><th></th><th>Filament (mm)</th><th>Düse (mm)</th></tr>
+          <tr><td>T0 links</td>
+            <td><select class="input-small" data-bind="options: filaments, value: t0_fil"></select></td>
+            <td><select class="input-small" data-bind="options: nozzles, value: t0_noz"></select></td></tr>
+          <tr data-bind="visible: dual"><td>T1 rechts</td>
+            <td><select class="input-small" data-bind="options: filaments, value: t1_fil"></select></td>
+            <td><select class="input-small" data-bind="options: nozzles, value: t1_noz"></select></td></tr>
+        </table>
+      </fieldset>
+
+      <fieldset>
+        <legend>Hotend-Typ</legend>
+        <p class="muted">Setzt Thermistor-Tabelle und PID des Hotends (M3930).</p>
+        <table class="table table-condensed rfs-table">
+          <tr><td>T0 links</td><td><select class="input-medium" data-bind="options: hotends, optionsText: 'n', optionsValue: 'v', value: t0_hot"></select></td></tr>
+          <tr data-bind="visible: dual"><td>T1 rechts</td><td><select class="input-medium" data-bind="options: hotends, optionsText: 'n', optionsValue: 'v', value: t1_hot"></select></td></tr>
+        </table>
+      </fieldset>
+
+      <fieldset>
+        <legend>Sense Offset (M3909)</legend>
+        <p class="muted">Hebt in der ersten Schicht an, wenn die Düse zu stark drückt. Im Klon-Druck gilt automatisch 4000 bzw. 4200.</p>
+        <label>Schwelle (Digits, 0 = aus) <input type="number" class="input-small" data-bind="value: sense_p"></label>
+        <label>Max. Anhebung (µm) <input type="number" class="input-small" data-bind="value: sense_s"></label>
+        <label class="checkbox"><input type="checkbox" data-bind="checked: sense_a"> Bei jedem Druck automatisch an (AutoStart)</label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Flusskompensation (M3911)</legend>
+        <p class="muted">Zwischen „ab“ und „voll“ ändern sich Fluss und Tempo bis zu den Prozentwerten. Negativ = weniger Material / langsamer bei hoher Kraft (empfohlen −30). Im Klon-Druck aus.</p>
+        <label>Fluss bei voller Wirkung (%) <input type="number" class="input-small" min="-99" max="99" data-bind="value: flow_s"></label>
+        <label>Tempo bei voller Wirkung (%) <input type="number" class="input-small" min="-90" max="99" data-bind="value: flow_f"></label>
+        <label>Wirkt ab (Digits) <input type="number" class="input-small" data-bind="value: flow_l"></label>
+        <label>Volle Wirkung bei (Digits) <input type="number" class="input-small" data-bind="value: flow_h"></label>
+        <div class="text-warning" data-bind="visible: Number(flow_s()) > 0 || Number(flow_f()) > 0">Positive Werte geben bei hoher Kraft mehr Material dazu, dann steigt die Kraft weiter.</div>
+      </fieldset>
+
+      <fieldset>
+        <legend>DMS-Schutz</legend>
+        <label>Notfall-Pause unter (Digits) <input type="number" class="input-small" data-bind="value: pause_l"></label>
+        <label>Notfall-Pause über (Digits) <input type="number" class="input-small" data-bind="value: pause_h"></label>
+        <label>Not-Stopp Z/E unter (Digits) <input type="number" class="input-small" data-bind="value: estop_s"></label>
+        <label>Not-Stopp Z/E über (Digits) <input type="number" class="input-small" data-bind="value: estop_p"></label>
+        <label>Sonde: Kontakt-Delta (Digits) <input type="number" class="input-small" data-bind="value: probe_s"></label>
+        <label class="checkbox"><input type="checkbox" data-bind="checked: dzcomp"> Digit-Z-Kompensation (M3920)</label>
+        <p class="muted">0 / 0 schaltet Notfall-Pause bzw. Not-Stopp aus.</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Pause-Position (M3105)</legend>
+        <label>X (mm) <input type="number" class="input-small" data-bind="value: ppos_x"></label>
+        <label>Y (mm) <input type="number" class="input-small" data-bind="value: ppos_y"></label>
+        <label>Z mindestens (mm) <input type="number" class="input-small" data-bind="value: ppos_z"></label>
+      </fieldset>
+
+      <fieldset>
+        <legend>Motorstrom (M906, mA)</legend>
+        <label>X <input type="number" class="input-small" data-bind="value: cur_x"></label>
+        <label>Y <input type="number" class="input-small" data-bind="value: cur_y"></label>
+        <label>Z <input type="number" class="input-small" data-bind="value: cur_z"></label>
+        <label>E0 <input type="number" class="input-small" data-bind="value: cur_e0"></label>
+        <label data-bind="visible: dual">E1 <input type="number" class="input-small" data-bind="value: cur_e1"></label>
+        <p class="muted">Mikroschritte: <span data-bind="text: microsteps"></span> (ändern am Display, Konfiguration → Mikroschritte, weil sich dabei die Schritte/mm mit ändern).</p>
+      </fieldset>
+
+      <fieldset>
+        <legend>Töne (M3924)</legend>
+        <label class="checkbox"><input type="checkbox" data-bind="checked: tone_k"> Tastenton</label>
+        <label class="checkbox"><input type="checkbox" data-bind="checked: tone_m"> Melodie am Druckende</label>
+      </fieldset>
+    </div>
+  </div>
+</div>
