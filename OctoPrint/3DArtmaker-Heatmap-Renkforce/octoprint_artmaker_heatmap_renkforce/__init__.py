@@ -1,4 +1,4 @@
-# RF Heizbett-Matrix: liest die Z-Kompensationsmatrix der Marlin-RFxxxx-Firmware (M3013 P1, Format
+# 3DArtmaker Heatmap Renkforce: liest die Z-Kompensationsmatrix der Marlin-RFxxxx-Firmware (M3013 P1, Format
 # wie RF Repetier) und zeigt sie als Heatmap und 3D-Ansicht. Matrix 1..9 im EEPROM waehlbar (M3009).
 import re
 import threading
@@ -8,7 +8,7 @@ import flask
 import octoprint.plugin
 from octoprint.access.permissions import Permissions
 
-__plugin_version__ = "1.0.1"
+__plugin_version__ = "1.1.0"
 
 CAPTURE_TIMEOUT = 30.0
 NUM_RE = re.compile(r"^-?\d+(?:\.\d+)?$")
@@ -19,7 +19,7 @@ MS_RE = re.compile(r"Z-Mikroschritte der Matrix = (-?\d+) \(jetzt (\d+)\)")
 ERRORS = ("ist leer oder ungueltig", "keine Z-Matrix", "ungueltige Matrix", "nicht waehrend eines Drucks")
 
 
-class RFHeatmapPlugin(octoprint.plugin.AssetPlugin,
+class ArtmakerHeatmapPlugin(octoprint.plugin.AssetPlugin,
                       octoprint.plugin.TemplatePlugin,
                       octoprint.plugin.SimpleApiPlugin):
 
@@ -29,10 +29,10 @@ class RFHeatmapPlugin(octoprint.plugin.AssetPlugin,
         self._started = 0.0
 
     def get_assets(self):
-        return {"js": ["js/rfheatmap.js"], "css": ["css/rfheatmap.css"]}
+        return {"js": ["js/artmaker_heatmap_renkforce.js"], "css": ["css/artmaker_heatmap_renkforce.css"]}
 
     def get_template_configs(self):
-        return [{"type": "tab", "name": "Heizbett-Matrix", "custom_bindings": True}]
+        return [{"type": "tab", "name": "3DArtmaker Heatmap", "custom_bindings": True}]
 
     def is_template_autoescaped(self):
         return True
@@ -148,7 +148,7 @@ class RFHeatmapPlugin(octoprint.plugin.AssetPlugin,
         self._plugin_manager.send_plugin_message(self._identifier, payload)
 
 
-__plugin_name__ = "RF Heizbett-Matrix"
+__plugin_name__ = "3DArtmaker Heatmap Renkforce"
 __plugin_description__ = ("Zeigt die Z-Kompensationsmatrix der Marlin-RFxxxx-Firmware (M3013) als Heatmap "
                           "und 3D-Ansicht, Matrix 1 bis 9 wählbar")
 __plugin_author__ = "Dennis Rupprecht"
@@ -159,7 +159,7 @@ __plugin_pythoncompat__ = ">=3.7,<4"
 
 def __plugin_load__():
     global __plugin_implementation__, __plugin_hooks__
-    __plugin_implementation__ = RFHeatmapPlugin()
+    __plugin_implementation__ = ArtmakerHeatmapPlugin()
     __plugin_hooks__ = {
         "octoprint.comm.protocol.gcode.received": __plugin_implementation__.on_gcode_received,
     }

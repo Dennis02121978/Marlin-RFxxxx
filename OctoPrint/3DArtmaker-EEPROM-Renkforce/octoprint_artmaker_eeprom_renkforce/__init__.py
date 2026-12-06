@@ -1,4 +1,4 @@
-# RF Einstellungen: zeigt und aendert die Renkforce-Einstellungen der Marlin-RFxxxx-Firmware
+# 3DArtmaker EEPROM Renkforce: zeigt und aendert die Renkforce-Einstellungen der Marlin-RFxxxx-Firmware
 # (Filament/Duese, Hotend-Typ, Sense Offset, Flusskompensation, Notfall-Pause, ...).
 # Liest die Zeilen aus M503, die der Marlin EEPROM Editor nicht kennt, und schreibt sie mit M500.
 import re
@@ -9,7 +9,7 @@ import flask
 import octoprint.plugin
 from octoprint.access.permissions import Permissions
 
-__plugin_version__ = "1.0.1"
+__plugin_version__ = "1.1.0"
 
 # Befehle, die das Plugin schreiben darf (alle landen mit M500 im EEPROM)
 ALLOWED = ("M3931", "M3930", "M3909", "M3911", "M3075", "M3076", "M3050", "M3920",
@@ -24,7 +24,7 @@ SAFE_RE = re.compile(r"^M\d+(?: [A-Z]-?\d+(?:\.\d+)?)*$")
 CAPTURE_TIMEOUT = 30.0
 
 
-class RFSettingsPlugin(octoprint.plugin.AssetPlugin,
+class ArtmakerEEPROMPlugin(octoprint.plugin.AssetPlugin,
                        octoprint.plugin.TemplatePlugin,
                        octoprint.plugin.SimpleApiPlugin):
 
@@ -35,10 +35,10 @@ class RFSettingsPlugin(octoprint.plugin.AssetPlugin,
 
     # ------------------------------------------------------------------ Oberflaeche
     def get_assets(self):
-        return {"js": ["js/rfsettings.js"], "css": ["css/rfsettings.css"]}
+        return {"js": ["js/artmaker_eeprom_renkforce.js"], "css": ["css/artmaker_eeprom_renkforce.css"]}
 
     def get_template_configs(self):
-        return [{"type": "tab", "name": "RF Einstellungen", "custom_bindings": True}]
+        return [{"type": "tab", "name": "3DArtmaker EEPROM", "custom_bindings": True}]
 
     def is_template_autoescaped(self):
         return True
@@ -117,7 +117,7 @@ class RFSettingsPlugin(octoprint.plugin.AssetPlugin,
         self._plugin_manager.send_plugin_message(self._identifier, payload)
 
 
-__plugin_name__ = "RF Einstellungen"
+__plugin_name__ = "3DArtmaker EEPROM Renkforce"
 __plugin_description__ = ("Renkforce-Einstellungen der Marlin-RFxxxx-Firmware ändern: Filament/Düse, "
                           "Hotend-Typ, Sense Offset, Flusskompensation, Notfall-Pause, Motorstrom")
 __plugin_author__ = "Dennis Rupprecht"
@@ -128,7 +128,7 @@ __plugin_pythoncompat__ = ">=3.7,<4"
 
 def __plugin_load__():
     global __plugin_implementation__, __plugin_hooks__
-    __plugin_implementation__ = RFSettingsPlugin()
+    __plugin_implementation__ = ArtmakerEEPROMPlugin()
     __plugin_hooks__ = {
         "octoprint.comm.protocol.gcode.received": __plugin_implementation__.on_gcode_received,
     }

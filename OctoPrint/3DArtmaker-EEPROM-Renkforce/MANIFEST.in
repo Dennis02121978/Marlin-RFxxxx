@@ -1,0 +1,2 @@
+recursive-include octoprint_artmaker_eeprom_renkforce/templates *
+recursive-include octoprint_artmaker_eeprom_renkforce/static *

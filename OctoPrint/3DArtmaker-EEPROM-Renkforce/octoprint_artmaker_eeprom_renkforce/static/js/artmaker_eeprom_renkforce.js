@@ -1,6 +1,6 @@
-/* RF Einstellungen: Renkforce-Werte aus M503 anzeigen und mit M500 speichern */
+/* 3DArtmaker EEPROM Renkforce: Renkforce-Werte aus M503 anzeigen und mit M500 speichern */
 $(function () {
-  function RFSettingsViewModel(parameters) {
+  function ArtmakerEEPROMViewModel(parameters) {
     var self = this;
     self.printerState = parameters[0];
     self.loginState = parameters[1];
@@ -51,7 +51,7 @@ $(function () {
 
     self.read = function () {
       self.error(""); self.message("Lese Einstellungen (M503) …"); self.busy(true);
-      OctoPrint.simpleApiCommand("rfsettings", "read", {}).done(function (r) {
+      OctoPrint.simpleApiCommand("artmaker_eeprom_renkforce", "read", {}).done(function (r) {
         if (!r.ok) { self.busy(false); self.error(r.error); self.message(""); }
       }).fail(function () { self.busy(false); self.error("Anfrage fehlgeschlagen."); self.message(""); });
       setTimeout(function () { if (self.busy()) { self.busy(false); self.message(""); self.error("Keine Antwort vom Drucker."); } }, 35000);
@@ -92,7 +92,7 @@ $(function () {
       var cmds = build();
       if (!cmds.length) { self.message("Nichts geändert."); return; }
       self.error(""); self.message("Speichere: " + cmds.join(" · ")); self.busy(true);
-      OctoPrint.simpleApiCommand("rfsettings", "save", { commands: cmds }).done(function (r) {
+      OctoPrint.simpleApiCommand("artmaker_eeprom_renkforce", "save", { commands: cmds }).done(function (r) {
         if (!r.ok) { self.busy(false); self.error(r.error); self.message(""); }
       }).fail(function () { self.busy(false); self.error("Anfrage fehlgeschlagen."); self.message(""); });
       setTimeout(function () { if (self.busy()) { self.busy(false); self.message(""); self.error("Keine Antwort vom Drucker."); } }, 35000);
@@ -108,7 +108,7 @@ $(function () {
     }
 
     self.onDataUpdaterPluginMessage = function (plugin, msg) {
-      if (plugin !== "rfsettings") return;
+      if (plugin !== "artmaker_eeprom_renkforce") return;
       if (msg.type === "error") { self.busy(false); self.message(""); self.error(msg.msg); return; }
       if (msg.type !== "settings") return;
       var d = msg.data;
@@ -132,14 +132,14 @@ $(function () {
     // beim Oeffnen des Tabs lesen, auch wenn die Verbindung erst danach kommt
     self.tabActive = false;
     function autoRead() { if (self.tabActive && !self.loaded() && self.canUse()) self.read(); }
-    self.onTabChange = function (current) { self.tabActive = current === "#tab_plugin_rfsettings"; autoRead(); };
+    self.onTabChange = function (current) { self.tabActive = current === "#tab_plugin_artmaker_eeprom_renkforce"; autoRead(); };
     self.printerState.isOperational.subscribe(function () { setTimeout(autoRead, 1500); });
     self.onEventConnected = function () { self.loaded(false); setTimeout(autoRead, 3000); };
   }
 
   OCTOPRINT_VIEWMODELS.push({
-    construct: RFSettingsViewModel,
+    construct: ArtmakerEEPROMViewModel,
     dependencies: ["printerStateViewModel", "loginStateViewModel"],
-    elements: ["#tab_plugin_rfsettings"]
+    elements: ["#tab_plugin_artmaker_eeprom_renkforce"]
   });
 });

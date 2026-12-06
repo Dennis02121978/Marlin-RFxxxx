@@ -1,4 +1,4 @@
-/* RF Heizbett-Matrix: Heatmap und 3D-Ansicht der Z-Kompensationsmatrix (M3013 P1) */
+/* 3DArtmaker Heatmap Renkforce: Heatmap und 3D-Ansicht der Z-Kompensationsmatrix (M3013 P1) */
 $(function () {
   // Farbskala blau (tief) - gruen - gelb - rot (hoch)
   var STOPS = [[0, [49, 54, 149]], [0.25, [69, 117, 180]], [0.45, [116, 173, 209]], [0.5, [171, 221, 164]],
@@ -17,7 +17,7 @@ $(function () {
 
   var textColor = "#555";
 
-  function RFHeatmapViewModel(parameters) {
+  function ArtmakerHeatmapViewModel(parameters) {
     var self = this;
     self.printerState = parameters[0];
 
@@ -49,7 +49,7 @@ $(function () {
 
     function call(cmd, args) {
       self.error(""); self.busy(true);
-      OctoPrint.simpleApiCommand("rfheatmap", cmd, args).done(function (r) {
+      OctoPrint.simpleApiCommand("artmaker_heatmap_renkforce", cmd, args).done(function (r) {
         if (!r.ok) { self.busy(false); self.error(r.error); }
       }).fail(function () { self.busy(false); self.error("Anfrage fehlgeschlagen."); });
       setTimeout(function () { if (self.busy()) { self.busy(false); self.error("Keine Antwort vom Drucker."); } }, 35000);
@@ -61,7 +61,7 @@ $(function () {
     };
 
     self.onDataUpdaterPluginMessage = function (plugin, msg) {
-      if (plugin !== "rfheatmap") return;
+      if (plugin !== "artmaker_heatmap_renkforce") return;
       self.busy(false);
       if (msg.type === "error") { self.error(msg.msg); self.data(null); return; }
       if (msg.type === "matrix") { self.data(msg); self.draw(); }
@@ -69,7 +69,7 @@ $(function () {
 
     // ---------------------------------------------------------------- Zeichnen
     self.draw = function () {
-      var d = self.data(), cv = document.getElementById("rfheatmap_canvas");
+      var d = self.data(), cv = document.getElementById("artmaker_heatmap_renkforce_canvas");
       if (!d || !cv) return;
       var w = cv.parentNode.clientWidth || 800;
       cv.width = w; cv.height = Math.round(Math.min(560, w * 0.62));
@@ -161,7 +161,7 @@ $(function () {
     self.tabActive = false;
     function autoRead() { if (self.tabActive && !self.data() && !self.error() && self.canUse()) self.read(); }
     self.onTabChange = function (current) {
-      self.tabActive = current === "#tab_plugin_rfheatmap";
+      self.tabActive = current === "#tab_plugin_artmaker_heatmap_renkforce";
       if (!self.tabActive) return;
       if (self.data()) setTimeout(self.draw, 50); else autoRead();
     };
@@ -169,8 +169,8 @@ $(function () {
   }
 
   OCTOPRINT_VIEWMODELS.push({
-    construct: RFHeatmapViewModel,
+    construct: ArtmakerHeatmapViewModel,
     dependencies: ["printerStateViewModel"],
-    elements: ["#tab_plugin_rfheatmap"]
+    elements: ["#tab_plugin_artmaker_heatmap_renkforce"]
   });
 });

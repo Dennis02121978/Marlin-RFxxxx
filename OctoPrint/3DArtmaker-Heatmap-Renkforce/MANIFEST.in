@@ -1,0 +1,2 @@
+recursive-include octoprint_artmaker_heatmap_renkforce/templates *
+recursive-include octoprint_artmaker_heatmap_renkforce/static *
