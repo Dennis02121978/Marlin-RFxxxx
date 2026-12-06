@@ -8,7 +8,7 @@ import flask
 import octoprint.plugin
 from octoprint.access.permissions import Permissions
 
-__plugin_version__ = "1.0.0"
+__plugin_version__ = "1.0.1"
 
 CAPTURE_TIMEOUT = 30.0
 NUM_RE = re.compile(r"^-?\d+(?:\.\d+)?$")

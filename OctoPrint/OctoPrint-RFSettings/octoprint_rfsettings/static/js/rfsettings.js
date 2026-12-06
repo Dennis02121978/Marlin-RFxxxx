@@ -129,10 +129,12 @@ $(function () {
       self.message(wasSave ? "Gespeichert (M500) und neu gelesen." : "Eingelesen.");
     };
 
-    self.onTabChange = function (current) {
-      if (current === "#tab_plugin_rfsettings" && !self.loaded() && self.canUse()) self.read();
-    };
-    self.onEventConnected = function () { self.loaded(false); };
+    // beim Oeffnen des Tabs lesen, auch wenn die Verbindung erst danach kommt
+    self.tabActive = false;
+    function autoRead() { if (self.tabActive && !self.loaded() && self.canUse()) self.read(); }
+    self.onTabChange = function (current) { self.tabActive = current === "#tab_plugin_rfsettings"; autoRead(); };
+    self.printerState.isOperational.subscribe(function () { setTimeout(autoRead, 1500); });
+    self.onEventConnected = function () { self.loaded(false); setTimeout(autoRead, 3000); };
   }
 
   OCTOPRINT_VIEWMODELS.push({

@@ -15,6 +15,8 @@ $(function () {
     return "rgb(165,0,38)";
   }
 
+  var textColor = "#555";
+
   function RFHeatmapViewModel(parameters) {
     var self = this;
     self.printerState = parameters[0];
@@ -73,6 +75,8 @@ $(function () {
       cv.width = w; cv.height = Math.round(Math.min(560, w * 0.62));
       var g = cv.getContext("2d");
       g.clearRect(0, 0, cv.width, cv.height);
+      // Schriftfarbe vom OctoPrint-Design (hell oder dunkel)
+      textColor = window.getComputedStyle(cv.parentNode).color || "#555";
       var all = [].concat.apply([], d.z), min = Math.min.apply(null, all), max = Math.max.apply(null, all);
       var span = max - min || 0.001;
       if (self.view() === "2d") draw2d(g, cv, d, min, span); else draw3d(g, cv, d, min, span);
@@ -95,7 +99,7 @@ $(function () {
           }
         }
       }
-      g.fillStyle = "#555"; g.font = "11px sans-serif";
+      g.fillStyle = textColor; g.font = "11px sans-serif";
       for (i = 0; i < nx; i++) if (nx < 14 || i % 2 === 0) g.fillText(Math.round(d.xs[i]), L + (i + 0.5) * cw, cv.height - B + 12);
       g.textAlign = "right";
       for (j = 0; j < ny; j++) g.fillText(Math.round(d.ys[j]), L - 6, T + (ny - 1 - j + 0.5) * ch);
@@ -110,7 +114,8 @@ $(function () {
       var a = self.angle() * Math.PI / 180, ca = Math.cos(a), sa = Math.sin(a);
       var size = Math.max(xr, yr), zs = size * self.exaggerate() / 100 / span;
       function proj(i, j) {
-        var x = (d.xs[i] - d.xs[0] - xr / 2) / size, y = (d.ys[j] - d.ys[0] - yr / 2) / size;
+        // vorne (erste Zeile) unten und nah am Betrachter
+        var x = (d.xs[i] - d.xs[0] - xr / 2) / size, y = -(d.ys[j] - d.ys[0] - yr / 2) / size;
         var z = (d.z[j][i] - min - span / 2) * zs / size;
         var rx = x * ca - y * sa, ry = x * sa + y * ca;
         return { x: rx, y: ry * 0.5 - z * 0.9, depth: ry };
@@ -125,7 +130,7 @@ $(function () {
         quads.push({ q: q, t: (v - min) / span, depth: (q[0].depth + q[2].depth) / 2,
                      slope: (d.z[j][i + 1] - d.z[j][i]) / span });
       }
-      quads.sort(function (p, q) { return q.depth - p.depth; });   // hinten zuerst
+      quads.sort(function (p, q) { return p.depth - q.depth; });   // hinten (oben im Bild) zuerst
       quads.forEach(function (o) {
         g.beginPath();
         o.q.forEach(function (p, k) { var X = cx + p.x * sc, Y = cy + p.y * sc; if (k) g.lineTo(X, Y); else g.moveTo(X, Y); });
@@ -134,7 +139,7 @@ $(function () {
         g.fill(); g.strokeStyle = "rgba(0,0,0,0.25)"; g.lineWidth = 0.6; g.stroke();
       });
       var f = proj(Math.floor(nx / 2), 0);
-      g.fillStyle = "#555"; g.font = "12px sans-serif"; g.textAlign = "center";
+      g.fillStyle = textColor; g.font = "12px sans-serif"; g.textAlign = "center";
       g.fillText("vorne", cx + f.x * sc, Math.min(cv.height - 6, cy + f.y * sc + 28));
     }
 
@@ -142,7 +147,7 @@ $(function () {
       var x = cv.width - 70, y0 = 20, h = cv.height - 60;
       for (var k = 0; k < h; k++) { g.fillStyle = color(1 - k / h); g.fillRect(x, y0 + k, 16, 1.5); }
       g.strokeStyle = "#999"; g.strokeRect(x, y0, 16, h);
-      g.fillStyle = "#444"; g.font = "11px sans-serif"; g.textAlign = "left"; g.textBaseline = "middle";
+      g.fillStyle = textColor; g.font = "11px sans-serif"; g.textAlign = "left"; g.textBaseline = "middle";
       g.fillText(max.toFixed(3), x + 20, y0); g.fillText(((min + max) / 2).toFixed(3), x + 20, y0 + h / 2);
       g.fillText(min.toFixed(3), x + 20, y0 + h); g.fillText("mm", x, y0 + h + 16);
     }
@@ -152,10 +157,15 @@ $(function () {
     self.exaggerate.subscribe(function () { self.draw(); });
     $(window).on("resize", function () { self.draw(); });
 
+    // beim Oeffnen des Tabs lesen, auch wenn die Verbindung erst danach kommt
+    self.tabActive = false;
+    function autoRead() { if (self.tabActive && !self.data() && !self.error() && self.canUse()) self.read(); }
     self.onTabChange = function (current) {
-      if (current !== "#tab_plugin_rfheatmap") return;
-      if (!self.data() && self.canUse()) self.read(); else setTimeout(self.draw, 50);
+      self.tabActive = current === "#tab_plugin_rfheatmap";
+      if (!self.tabActive) return;
+      if (self.data()) setTimeout(self.draw, 50); else autoRead();
     };
+    self.printerState.isOperational.subscribe(function () { setTimeout(autoRead, 1500); });
   }
 
   OCTOPRINT_VIEWMODELS.push({

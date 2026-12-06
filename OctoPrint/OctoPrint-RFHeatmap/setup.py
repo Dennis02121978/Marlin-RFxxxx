@@ -2,7 +2,7 @@ from setuptools import setup
 
 setup(
     name="OctoPrint-RFHeatmap",
-    version="1.0.0",
+    version="1.0.1",
     description="Heizbett-Matrix als Heatmap für Marlin-RFxxxx (Renkforce RF1000/RF2000)",
     author="Dennis Rupprecht",
     url="https://github.com/Dennis02121978/Marlin-RFxxxx",

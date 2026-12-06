@@ -9,7 +9,7 @@ import flask
 import octoprint.plugin
 from octoprint.access.permissions import Permissions
 
-__plugin_version__ = "1.0.0"
+__plugin_version__ = "1.0.1"
 
 # Befehle, die das Plugin schreiben darf (alle landen mit M500 im EEPROM)
 ALLOWED = ("M3931", "M3930", "M3909", "M3911", "M3075", "M3076", "M3050", "M3920",
