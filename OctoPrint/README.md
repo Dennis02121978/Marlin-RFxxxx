@@ -11,8 +11,8 @@ Zwei eigenständige Plugins für OctoPrint (getestet mit OctoPrint 2.0.1) an ein
 
 1. In OctoPrint **Einstellungen → Plugin Manager → Mehr laden …** öffnen.
 2. Unter **… von einer URL** die Adresse des Plugins einfügen und **Installieren** klicken, je Plugin einmal:
-   - `https://github.com/Dennis02121978/Marlin-RFxxxx/releases/download/v1.0.33/3DArtmaker-EEPROM-Renkforce.zip`
-   - `https://github.com/Dennis02121978/Marlin-RFxxxx/releases/download/v1.0.33/3DArtmaker-Heatmap-Renkforce.zip`
+   - `https://github.com/Dennis02121978/Marlin-RFxxxx/releases/download/v1.0.35/3DArtmaker-EEPROM-Renkforce.zip`
+   - `https://github.com/Dennis02121978/Marlin-RFxxxx/releases/download/v1.0.35/3DArtmaker-Heatmap-Renkforce.zip`
 
    Ohne Internet: die ZIP-Datei unter **… von einer hochgeladenen Datei** wählen.
 3. OctoPrint neu starten, wenn es danach fragt. Die Seite einmal neu laden (Strg+F5).
