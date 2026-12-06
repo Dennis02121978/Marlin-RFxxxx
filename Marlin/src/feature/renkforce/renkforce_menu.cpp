@@ -327,8 +327,9 @@ static void menu_rf_flowcmp() {
   EDIT_ITEM_FAST_F(uint16_5, F("Digit Min"), &m_u16, 0, 32000, []{ rf.settings.flow_min = int16_t(m_u16); });
   m_u16b = uint16_t(rf.settings.flow_max);
   EDIT_ITEM_FAST_F(uint16_5, F("Digit Max"), &m_u16b, 0, 32000, []{ rf.settings.flow_max = int16_t(m_u16b); });
-  EDIT_ITEM_FAST_F(int8, F("dFlow %"), &rf.settings.flow_percent, -99, 99);
-  EDIT_ITEM_FAST_F(int8, F("dFeed %"), &rf.settings.feed_percent, -90, 99);
+  // only less flow / slower (0 = off)
+  EDIT_ITEM_FAST_F(int8, F("dFlow %"), &rf.settings.flow_percent, -99, 0);
+  EDIT_ITEM_FAST_F(int8, F("dFeed %"), &rf.settings.feed_percent, -90, 0);
   END_MENU();
 }
 

@@ -337,8 +337,9 @@ bool rf_process_mcode(const uint16_t code) {
     } break;
 
     case 3911:
-      if (parser.seenval('S')) rf.settings.flow_percent = constrain(parser.value_int(), -99, 99);
-      if (parser.seenval('F')) rf.settings.feed_percent = constrain(parser.value_int(), -90, 99);
+      // only less flow / slower: S30 counts as S-30 (more flow at high force would raise the force further)
+      if (parser.seenval('S')) rf.settings.flow_percent = -ABS(constrain(parser.value_int(), -99, 99));
+      if (parser.seenval('F')) rf.settings.feed_percent = -ABS(constrain(parser.value_int(), -90, 90));
       if (parser.seenval('L')) rf.settings.flow_min = constrain(parser.value_int(), 0, 32000);
       if (parser.seenval('H')) rf.settings.flow_max = constrain(parser.value_int(), 0, 32000);
       SERIAL_ECHOLNPGM("Fluss-Kompensation: Fluss ", rf.settings.flow_percent, "% Tempo ", rf.settings.feed_percent,

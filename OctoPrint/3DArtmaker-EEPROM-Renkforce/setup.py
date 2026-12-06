@@ -2,7 +2,7 @@ from setuptools import setup
 
 setup(
     name="3DArtmaker-EEPROM-Renkforce",
-    version="1.1.0",
+    version="1.1.1",
     description="3DArtmaker EEPROM Renkforce: Renkforce-Einstellungen der Marlin-RFxxxx-Firmware in OctoPrint",
     author="Dennis Rupprecht",
     url="https://github.com/Dennis02121978/Marlin-RFxxxx",

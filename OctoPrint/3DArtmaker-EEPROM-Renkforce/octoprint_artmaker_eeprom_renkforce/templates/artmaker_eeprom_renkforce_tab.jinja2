@@ -48,11 +48,11 @@
       <fieldset>
         <legend>Flusskompensation (M3911)</legend>
         <p class="muted">Zwischen „ab“ und „voll“ ändern sich Fluss und Tempo bis zu den Prozentwerten. Negativ = weniger Material / langsamer bei hoher Kraft (empfohlen −30). Im Klon-Druck aus.</p>
-        <label>Fluss bei voller Wirkung (%) <input type="number" class="input-small" min="-99" max="99" data-bind="value: flow_s"></label>
-        <label>Tempo bei voller Wirkung (%) <input type="number" class="input-small" min="-90" max="99" data-bind="value: flow_f"></label>
+        <label>Fluss bei voller Wirkung (%) <input type="number" class="input-small" min="-99" max="0" data-bind="value: flow_s"></label>
+        <label>Tempo bei voller Wirkung (%) <input type="number" class="input-small" min="-90" max="0" data-bind="value: flow_f"></label>
         <label>Wirkt ab (Digits) <input type="number" class="input-small" data-bind="value: flow_l"></label>
         <label>Volle Wirkung bei (Digits) <input type="number" class="input-small" data-bind="value: flow_h"></label>
-        <div class="text-warning" data-bind="visible: Number(flow_s()) > 0 || Number(flow_f()) > 0">Positive Werte geben bei hoher Kraft mehr Material dazu, dann steigt die Kraft weiter.</div>
+        <div class="text-warning" data-bind="visible: Number(flow_s()) > 0 || Number(flow_f()) > 0">Nur Minus: weniger Material und langsamer bei hoher Kraft. Ein positiver Wert wird als negativ gesendet (30 → −30).</div>
       </fieldset>
 
       <fieldset>

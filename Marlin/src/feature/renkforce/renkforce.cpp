@@ -163,8 +163,8 @@ void Renkforce::reset_settings() {
   settings.sense_max_um    = RF_SENSE_OFFSET_MAX_UM;
   settings.flow_min        = RF_FLOW_COMP_MIN;
   settings.flow_max        = RF_FLOW_COMP_MAX;
-  settings.flow_percent    = RF_FLOW_COMP_FLOW_PERCENT;
-  settings.feed_percent    = RF_FLOW_COMP_FEED_PERCENT;
+  settings.flow_percent    = -ABS(RF_FLOW_COMP_FLOW_PERCENT);   // only less flow / slower
+  settings.feed_percent    = -ABS(RF_FLOW_COMP_FEED_PERCENT);
   settings.case_fan_mode   = 0;
   // RGB light like RF Repetier (RF2000.h RGB_*, Eeprom.cpp default mode automatic)
   constexpr uint8_t rgb_def[RF_RGB_COLORS][3] = {
@@ -752,8 +752,9 @@ void Renkforce::handle_flow(const millis_t ms) {
     const float d = ABS(float(sum) / flow_count);
     const float share = d <= settings.flow_min ? 0.0f : d >= settings.flow_max ? 1.0f
                       : (d - settings.flow_min) / float(settings.flow_max - settings.flow_min);
-    goal_flow = 1.0f + 0.01f * settings.flow_percent * share;
-    goal_feed = 1.0f + 0.01f * settings.feed_percent * share;
+    // only less flow / slower, also if a positive value got into the settings
+    goal_flow = 1.0f - 0.01f * ABS(settings.flow_percent) * share;
+    goal_feed = 1.0f - 0.01f * ABS(settings.feed_percent) * share;
   }
 
   // flow follows at once, the speed is ramped by 1 % per update (as in the firmware)

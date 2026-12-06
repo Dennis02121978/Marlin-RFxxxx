@@ -4342,13 +4342,13 @@
   #define RF_SENSE_OFFSET_MAX_Z    0.33   // mm, RF Repetier HEAT_BED_Z_COMPENSATION_MIN_MM
 
   // Digit flow compensation (M3911): the nozzle presses harder -> less flow and slower (negative values).
-  // Positive values raise flow and speed with the force, which pushes the force up further.
+  // Only minus (v1.0.35): more flow at high force would push the force up further, a positive value counts as negative.
   // Off while clone printing (M605 S2): two nozzles press, the force is about twice as high.
   #ifndef RF_FLOW_COMP_FLOW_PERCENT
-    #define RF_FLOW_COMP_FLOW_PERCENT -30   // % more (+) or less (-) flow at RF_FLOW_COMP_MAX
+    #define RF_FLOW_COMP_FLOW_PERCENT -30   // % less flow at RF_FLOW_COMP_MAX (only minus: +30 counts as -30)
   #endif
   #ifndef RF_FLOW_COMP_FEED_PERCENT
-    #define RF_FLOW_COMP_FEED_PERCENT -30   // % speed at RF_FLOW_COMP_MAX
+    #define RF_FLOW_COMP_FEED_PERCENT -30   // % slower at RF_FLOW_COMP_MAX (only minus)
   #endif
   #ifndef RF_FLOW_COMP_MIN
     #define RF_FLOW_COMP_MIN       7700   // digits, like RF Repetier: 70 % of RF_EMERGENCY_PAUSE_MAX (Klipper flow_min 4000)
@@ -4419,6 +4419,6 @@
   // Boot screen like the Klipper display (rf_display.cfg: rf_splash, _RF_INFO)
   #define RF_BOOTSCREEN
   #define RF_BOOT_TITLE   "3D-Artmaker"
-  #define RF_BOOT_VERSION "v1.0.34"   // Marlin-RFxxxx release
+  #define RF_BOOT_VERSION "v1.0.35"   // Marlin-RFxxxx release
   #define RF_BOOT_STAND   "06.12.2026"
 #endif

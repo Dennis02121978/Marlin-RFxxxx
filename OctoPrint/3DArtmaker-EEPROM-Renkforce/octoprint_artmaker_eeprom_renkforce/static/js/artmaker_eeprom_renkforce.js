@@ -75,6 +75,7 @@ $(function () {
           var v = self[k]();
           if (f[2] < 0) v = v ? 1 : 0;
           else if (v === "" || isNaN(Number(v))) return;
+          if (key === "M3911" && (f[1] === "S" || f[1] === "F")) v = -Math.abs(Number(v));   // nur Minus
           cmd.push(f[1] + fmt(v, f[2] < 0 ? 0 : f[2]));
         });
         if (parts[0] === "M3909") cmd.push("D1");   // nur speichern, nicht jetzt einschalten
