@@ -1291,6 +1291,19 @@ void MarlinUI::draw_status_screen() {
   // The Select Screen presents a prompt and two "buttons"
   void MenuItem_confirm::draw_select_screen(FSTR_P const yes, FSTR_P const no, const bool yesno, FSTR_P const pref, const char * const string/*=nullptr*/, FSTR_P const suff/*=nullptr*/) {
     ui.draw_select_screen_prompt(pref, string, suff);
+    #if ENABLED(RENKFORCE_RF)
+      // Passen beide Schaltflaechen mit Klammern nicht in eine Zeile (z. B. RF1000 mit 16 Zeichen),
+      // ueberschrieben sie sich. Dann nur die gewaehlte mittig zeigen, < bzw. > zeigt zur anderen.
+      if (yes && no && utf8_strlen(yes) + utf8_strlen(no) + 4 > LCD_WIDTH) {
+        FSTR_P const sel = yesno ? yes : no;
+        const uint8_t len = utf8_strlen(sel) + 2, col = (LCD_WIDTH - len) / 2;
+        SETCURSOR(0, LCD_HEIGHT - 1);
+        for (uint8_t i = 0; i < LCD_WIDTH; ++i) lcd_put_lchar(i == 0 && yesno ? '<' : (i == LCD_WIDTH - 1 && !yesno ? '>' : ' '));
+        SETCURSOR(col, LCD_HEIGHT - 1);
+        lcd_put_lchar('['); lcd_put_u8str(sel); lcd_put_lchar(']');
+        return;
+      }
+    #endif
     if (no) {
       SETCURSOR(0, LCD_HEIGHT - 1);
       lcd_put_lchar(yesno ? ' ' : '['); lcd_put_u8str(no); lcd_put_lchar(yesno ? ' ' : ']');

@@ -16,7 +16,7 @@ def img(name, *panels):
 # 01 Startbild
 img("01_startbild",
     ([T("①②  3D-Artmaker  ①②"), T("③④  " + "⑤"*11 + "  ③④"),
-      T("  Version v1.0.30"), T("[" + "⑦"*7 + "⑥" + " "*10 + "]")], None),
+      T("  Version v1.0.31"), T("[" + "⑦"*7 + "⑥" + " "*10 + "]")], None),
     ([T("①②  3D-Artmaker  ①②"), T("③④  " + "⑤"*11 + "  ③④"),
       T("   Marlin 2.1.2.9"), T("  Stand 06.12.2026")], None))
 
@@ -127,4 +127,4 @@ img("22_rgb_licht",
 
 # 23 Druckende: Z-Offset speichern
 img("23_druckende_zoffset",
-    ([T("Z im Druck +0.030 mm"), T("als Z-Offset"), T("speichern?"), T(" Verwerfe[Speichern]")], None))
+    ([T("Z im Druck +0.030 mm"), T("als Z-Offset"), T("speichern?"), T(" Nein            [Ja]")], None))

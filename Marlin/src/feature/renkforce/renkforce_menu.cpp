@@ -602,7 +602,7 @@ void Renkforce::ask_zoffset_save(const float mm) {
   strcat(rf_zo_txt, " mm");
   ui.goto_screen([]{
     MenuItem_confirm::select_screen(
-      F("Speichern"), F("Verwerfen"),
+      F("Ja"), F("Nein"),   // kurz: passt auch auf das RF1000-Display (16 Zeichen) neben die Frage
       []{ rf.zoffset_apply(rf_zo_pending); ui.return_to_status(); },
       []{ LCD_MESSAGE_F("Z-Offset nicht gespeichert"); ui.return_to_status(); },
       F("Z im Druck "), rf_zo_txt, F(" als Z-Offset speichern?")

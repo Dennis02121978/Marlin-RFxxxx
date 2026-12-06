@@ -157,8 +157,10 @@ Flashen die eigenen Werte wieder senden (`M350` vor `M92`) und `M500`.
 - Z-Tasten: Bett fährt, solange gedrückt (auch ohne Referenzfahrt; nicht referenziert stoppt der Z-Schalter),
   referenziert nur zwischen Z 0 (Schalter) und Z max, nie darüber hinaus (ab v1.0.22).
   Im Druck 0,01 mm pro Druck (Babystep). Wurde Z im Druck mit den Tasten verstellt, fragt das Display am
-  Druckende „Z im Druck … als Z-Offset speichern?“ (Speichern / Verwerfen). Speichern ändert den Z-Offset der
+  Druckende „Z im Druck … als Z-Offset speichern?“ (Nein / Ja, bis v1.0.30 Verwerfen / Speichern). Ja ändert den Z-Offset der
   Mod-Seite (`M206 Z`, EEPROM) um diesen Wert. Auf der Mod-Seite Z-Offset ±5 µm.
+- Ja/Nein-Fenster (ab v1.0.31): Passen beide Schaltflächen nicht in die Zeile (z. B. RF1000, 16 Zeichen), zeigt das
+  Display nur die gewählte mittig, `<` bzw. `>` zeigt zur anderen. Vorher überschrieben sich die beiden Texte.
 - E-Tasten: kurz 2 mm, gehalten Dauerlauf (nur mit heißer Düse). Pause / Fortsetzen.
 - Lauftext (`RF_LCD_SCROLL`): Texte, die länger als die Zeile sind, laufen durch (kurz stehen, bis zum Ende
   laufen, kurz stehen, von vorn). Das gilt für den gewählten Menüpunkt, Hinweiszeilen (z. B. „Hotends ausrichten“
