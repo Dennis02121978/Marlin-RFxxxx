@@ -292,7 +292,7 @@ static void menu_rf_sense() {
   EDIT_ITEM_F(bool, F("AutoStart"), &rf.settings.sense_auto);
   m_bool = rf.sense_enabled;
   EDIT_ITEM_F(bool, F("Jetzt aktiv"), &m_bool, []{
-    if (m_bool) rf.sense_enable(rf.settings.sense_threshold, rf.settings.sense_max_um); else rf.sense_disable();
+    if (m_bool) rf.sense_enable(rf.sense_threshold_now(), rf.settings.sense_max_um, false); else rf.sense_disable();
   });
   END_MENU();
 }
@@ -685,6 +685,7 @@ static void menu_rf_filnoz() {
     if (on && active_extruder != 0) tool_change(0);
     duplication_e_mask = 0x03;
     set_duplication_enabled(on);
+    rf.sense_clone_changed();
     // T1 folgt T0 (M104/M109 setzen danach beide), beim Ausschalten T1 aus
     thermalManager.setTargetHotend(on ? thermalManager.degTargetHotend(0) : 0, 1);
     if (on) LCD_MESSAGE_F("Klon-Druck an"); else LCD_MESSAGE_F("Klon-Druck aus");

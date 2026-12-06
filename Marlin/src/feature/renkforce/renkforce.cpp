@@ -53,6 +53,8 @@ Renkforce rf;
 rf_settings_t Renkforce::settings;
 bool Renkforce::ready; // = false
 bool Renkforce::sense_enabled;
+int16_t Renkforce::sense_thr;
+bool Renkforce::sense_thr_auto;
 float Renkforce::sense_offset;
 float Renkforce::dyn_flow = 1.0f, Renkforce::dyn_feed = 1.0f;
 int16_t Renkforce::digit_zcomp_digits;
@@ -481,7 +483,7 @@ void Renkforce::idle() {
       flow_count = flow_index = 0;
       key_babystep_mm = 0;
       // RF Repetier: sense offset "AutoStart"
-      if (settings.sense_auto && settings.sense_threshold > 0) sense_enable(settings.sense_threshold, settings.sense_max_um);
+      if (settings.sense_auto && settings.sense_threshold > 0) sense_enable(sense_threshold_now(), settings.sense_max_um, false);
     }
     else {
       // print finished or aborted: switch the compensations off
@@ -637,8 +639,20 @@ void Renkforce::continue_print() {
 // While Z <= RF_SENSE_OFFSET_MAX_Z: when the averaged force is over the threshold the
 // nozzle is lifted in small steps, at most sense_max_um. The offset stays for the print.
 //
-void Renkforce::sense_enable(const int16_t threshold, const uint16_t max_um) {
-  settings.sense_threshold = threshold;
+// Klon-Druck: zwei Duesen druecken auf das Bett, die Kraft ist hoeher -> eigene Schwelle je Filament
+int16_t Renkforce::sense_threshold_now() {
+  #if ENABLED(MULTI_NOZZLE_DUPLICATION)
+    if (extruder_duplication_enabled && settings.sense_threshold > 0)
+      return filament_dia(0) < 2.0f ? RF_SENSE_OFFSET_CLONE_175 : RF_SENSE_OFFSET_CLONE_285;
+  #endif
+  return settings.sense_threshold;
+}
+
+// store = false: only for this print (clone threshold), the setting stays
+void Renkforce::sense_enable(const int16_t threshold, const uint16_t max_um, const bool store/*=true*/) {
+  if (store) settings.sense_threshold = threshold;
+  sense_thr = threshold;
+  sense_thr_auto = !store;
   settings.sense_max_um = max_um;
   sense_enabled = threshold > 0 && max_um > 0;
   sense_sum = sense_n = sense_last = sense_reported = 0;
@@ -648,6 +662,14 @@ void Renkforce::sense_enable(const int16_t threshold, const uint16_t max_um) {
 }
 
 void Renkforce::sense_disable() { sense_enabled = false; }
+
+// M605 S2 im Start-G-Code kommt nach dem AutoStart: laufende Schwelle nachziehen
+void Renkforce::sense_clone_changed() {
+  if (sense_enabled && sense_thr_auto) {
+    sense_thr = sense_threshold_now();
+    SERIAL_ECHOLNPGM("Sense Offset: Schwelle ", sense_thr);
+  }
+}
 
 void Renkforce::sense_sample(const int16_t v) {
   if (!printing_now()) return;
@@ -672,7 +694,7 @@ void Renkforce::sense_sample(const int16_t v) {
 
   ++sense_samples;
   NOLESS(sense_force_max, int16_t(f));
-  const float thr = settings.sense_threshold;
+  const float thr = sense_thr;
   if (f < thr) { sense_last = f; return; }
   ++sense_over;
 

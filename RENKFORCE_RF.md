@@ -251,7 +251,7 @@ Menü **Konfiguration → Hotends ausrichten** (gebaut bei jedem `RF_DUAL_EXTRUD
 | DMS (ADS1100, 0x49) | `loadcell.cpp`, Werte in Repetier-Digits, `M3002` |
 | Heizbett-Scan, Z-Kompensation, Z-Matrix | `hbscan.cpp`, `zmatrix.cpp` (siehe oben) |
 | `FEATURE_EMERGENCY_PAUSE` | `M3075 L H` → Pause an der Pause-Position (`M3105 X Y Z`) |
-| `FEATURE_SENSIBLE_PRESSURE` (Sense Offset) | `M3909 P S A` über Babysteps |
+| `FEATURE_SENSIBLE_PRESSURE` (Sense Offset) | `M3909 P S A` über Babysteps. Vorgabe 2500 Digits (`RF_SENSE_OFFSET_DIGITS`, bis v1.0.31 1000). Im Klon-Druck (`M605 S2`) gilt nur für diesen Druck `RF_SENSE_OFFSET_CLONE_175` 4000 bzw. `RF_SENSE_OFFSET_CLONE_285` 4200 (nach dem Filament von T0), auch wenn `M605 S2` erst nach dem AutoStart kommt. `M3909 P…` ohne Klon setzt die Schwelle wie bisher fest. |
 | `FEATURE_DIGIT_FLOW_COMPENSATION` | `M3911 S F L H` |
 | `FEATURE_ZERO_DIGITS` | DMS wird bei Druckstart genullt |
 | Gehäuselüfter `M3120/M3121`, FETs `M3300` (ab v1.0.28 mit `RF_FET_OUTPUTS`), 230V `M3301` | wie Repetier |

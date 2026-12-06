@@ -168,8 +168,8 @@ void Renkforce::draw_status() {
       sprintf_P(line, PSTR("zO:%5ium zMat: %S"), zo, planner.leveling_active ? PSTR("An") : PSTR("Aus"));
       out(1);
       const int16_t so = int16_t(LROUND(sense_offset * 1000));
-      if (sense_enabled)       sprintf_P(line, PSTR("sO:%4ium @%5i"), so, settings.sense_threshold);
-      else if (so > 0)         sprintf_P(line, PSTR("sO:%4ium ^%5i"), so, settings.sense_threshold);
+      if (sense_enabled)       sprintf_P(line, PSTR("sO:%4ium @%5i"), so, sense_thr);
+      else if (so > 0)         sprintf_P(line, PSTR("sO:%4ium ^%5i"), so, sense_thr);
       else                     sprintf_P(line, PSTR("sO:%4ium Aus"), so);
       out(2);
       z_line(3);

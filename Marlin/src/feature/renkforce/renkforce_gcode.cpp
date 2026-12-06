@@ -322,15 +322,17 @@ bool rf_process_mcode(const uint16_t code) {
     } break;
 
     case 3909: {
-      const int16_t thr = parser.seenval('P') ? constrain(parser.value_int(), 0, 32000) : rf.settings.sense_threshold;
+      // ohne P: eingestellte Schwelle, im Klon-Druck die Klon-Schwelle (nur fuer diesen Druck)
+      const bool has_p = parser.seenval('P');
+      const int16_t thr = has_p ? constrain(parser.value_int(), 0, 32000) : rf.sense_threshold_now();
       const uint16_t um = parser.seenval('S') ? constrain(parser.value_int(), 0, 1000) : rf.settings.sense_max_um;
       if (parser.boolval('D')) { rf.settings.sense_threshold = thr; rf.settings.sense_max_um = um; }
       else if (thr == 0) { rf.settings.sense_threshold = 0; rf.sense_disable(); }
-      else rf.sense_enable(thr, um);
+      else rf.sense_enable(thr, um, has_p);
       if (parser.seen('A')) rf.settings.sense_auto = parser.value_bool();
       SERIAL_ECHOPGM("Sense Offset ");
       SERIAL_ECHOF(rf.sense_enabled ? F("an") : F("aus"));
-      SERIAL_ECHOLNPGM(": Schwelle ", rf.settings.sense_threshold,
+      SERIAL_ECHOLNPGM(": Schwelle ", rf.sense_enabled ? rf.sense_thr : rf.settings.sense_threshold,
                        " digits, max ", rf.settings.sense_max_um, " um, aktuell ", int16_t(rf.sense_offset * 1000), " um");
     } break;
 

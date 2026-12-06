@@ -4333,7 +4333,11 @@
   #define RF_EMERGENCY_PAUSE_SAMPLES     5
 
   // Sense offset (M3909): lift Z in the first layer when the nozzle presses on the bed
-  #define RF_SENSE_OFFSET_DIGITS   1000   // threshold (Klipper force_threshold 500 = ~960 digits)
+  #define RF_SENSE_OFFSET_DIGITS   2500   // threshold (same number as the Klipper force_threshold default 2500)
+  // Clone print (M605 S2): two nozzles press on the bed, the force is higher. While cloning, this threshold is
+  // used instead (by the filament of T0, menu Filament/Duese). The setting above stays unchanged.
+  #define RF_SENSE_OFFSET_CLONE_175  4000   // 1.75 mm filament
+  #define RF_SENSE_OFFSET_CLONE_285  4200   // 2.85 / 3.00 mm filament
   #define RF_SENSE_OFFSET_MAX_UM    180   // RF Repetier SENSIBLE_PRESSURE_MAX_OFFSET
   #define RF_SENSE_OFFSET_MAX_Z    0.33   // mm, RF Repetier HEAT_BED_Z_COMPENSATION_MIN_MM
 
@@ -4412,6 +4416,6 @@
   // Boot screen like the Klipper display (rf_display.cfg: rf_splash, _RF_INFO)
   #define RF_BOOTSCREEN
   #define RF_BOOT_TITLE   "3D-Artmaker"
-  #define RF_BOOT_VERSION "v1.0.31"   // Marlin-RFxxxx release
+  #define RF_BOOT_VERSION "v1.0.32"   // Marlin-RFxxxx release
   #define RF_BOOT_STAND   "06.12.2026"
 #endif

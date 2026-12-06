@@ -193,6 +193,7 @@
         }
       #endif
       set_duplication_enabled(ena && (duplication_e_mask >= 3));
+      TERN_(RENKFORCE_RF, rf.sense_clone_changed());   // Sense Offset: Klon-Schwelle an/aus
     }
     SERIAL_ECHO_START();
     SERIAL_ECHOPGM(STR_DUPLICATION_MODE);

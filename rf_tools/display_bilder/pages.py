@@ -16,7 +16,7 @@ def img(name, *panels):
 # 01 Startbild
 img("01_startbild",
     ([T("①②  3D-Artmaker  ①②"), T("③④  " + "⑤"*11 + "  ③④"),
-      T("  Version v1.0.31"), T("[" + "⑦"*7 + "⑥" + " "*10 + "]")], None),
+      T("  Version v1.0.32"), T("[" + "⑦"*7 + "⑥" + " "*10 + "]")], None),
     ([T("①②  3D-Artmaker  ①②"), T("③④  " + "⑤"*11 + "  ③④"),
       T("   Marlin 2.1.2.9"), T("  Stand 06.12.2026")], None))
 
@@ -97,7 +97,7 @@ img("17_dms_features",
     ([S("SenseOffset"), S("Notfall Pause"), S("Digit Flow CMP"), E("Digit Z CMP", "an")], 1),
     ([S("Digit Flow CMP"), E("Digit Z CMP", "an"), S("Not-Stopp Z/E"), E("Sonde digits", " 150")], 3))
 img("18_dms_untermenues",
-    ([B("DMS Features"), E("Level digits", " 1000"), E("Max um", "180"), E("AutoStart", "aus")], 1),
+    ([B("DMS Features"), E("Level digits", " 2500"), E("Max um", "180"), E("AutoStart", "aus")], 1),
     ([B("DMS Features"), E("Min -digits", "11000"), E("Max digits", "11000")], 1),
     ([B("DMS Features"), E("Digit Min", " 770"), E("Digit Max", "1540"), E("dFlow %", "  0")], 3))
 

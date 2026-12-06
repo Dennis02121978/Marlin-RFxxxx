@@ -112,7 +112,11 @@ public:
   static void set_hotend(const uint8_t e, const uint8_t type, const bool apply);   // M3930 / menu
   static FSTR_P hotend_name(const uint8_t type);
 
-  static void sense_enable(const int16_t threshold, const uint16_t max_um);
+  static void sense_enable(const int16_t threshold, const uint16_t max_um, const bool store=true);
+  static int16_t sense_threshold_now();   // setting, or the clone threshold while cloning (M605 S2)
+  static int16_t sense_thr;               // threshold of the running sense offset
+  static bool sense_thr_auto;             // sense_thr follows sense_threshold_now() (not set with M3909 P)
+  static void sense_clone_changed();      // clone print switched: update sense_thr
   static uint8_t status_page;          // RF info page on the status screen
   static void status_page_step(const int16_t dir);
   static void draw_status();           // HD44780 status screen (RF Repetier pages)
