@@ -163,8 +163,8 @@
 //#define RF_FET_OUTPUTS                // 24V outputs X42 / X44 (M3300, menu), RF2000 / RF2000 v2
 #define RF_EMERGENCY_PAUSE_MIN -11000 // digits, 0 = off (M3075 L)
 #define RF_EMERGENCY_PAUSE_MAX  11000 // digits, 0 = off (M3075 H)
-#define RF_FLOW_COMP_FLOW_PERCENT 0   // %, 0 = off (M3911 S)
-#define RF_FLOW_COMP_FEED_PERCENT 0   // %, 0 = off (M3911 F)
+#define RF_FLOW_COMP_FLOW_PERCENT -30 // %, 0 = off (M3911 S)
+#define RF_FLOW_COMP_FEED_PERCENT -30 // %, 0 = off (M3911 F)
 #define RF_FLOW_COMP_MIN        770   // digits (M3911 L)
 #define RF_FLOW_COMP_MAX       1540   // digits (M3911 H)
 // ==== END RF CONFIG CREATOR ====

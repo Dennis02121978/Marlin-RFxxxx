@@ -743,7 +743,9 @@ void Renkforce::handle_flow(const millis_t ms) {
     user_feed_pct = dyn_feed > 0.01f ? int16_t(feedrate_percentage / dyn_feed + 0.5f) : feedrate_percentage;
 
   float goal_flow = 1.0f, goal_feed = 1.0f;
-  const bool on = (settings.flow_percent || settings.feed_percent) && settings.flow_max > settings.flow_min;
+  // Klon-Druck: zwei Duesen druecken, die Kraft ist etwa doppelt so hoch -> Kompensation aus
+  const bool clone = TERN0(MULTI_NOZZLE_DUPLICATION, extruder_duplication_enabled);
+  const bool on = (settings.flow_percent || settings.feed_percent) && settings.flow_max > settings.flow_min && !clone;
   if (on && flow_count && printing_now() && current_position.z > RF_FLOW_COMP_MIN_Z) {
     int32_t sum = 0;
     for (uint8_t i = 0; i < flow_count; ++i) sum += flow_buf[i];

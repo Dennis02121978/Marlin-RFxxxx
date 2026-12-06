@@ -252,7 +252,7 @@ Menü **Konfiguration → Hotends ausrichten** (gebaut bei jedem `RF_DUAL_EXTRUD
 | Heizbett-Scan, Z-Kompensation, Z-Matrix | `hbscan.cpp`, `zmatrix.cpp` (siehe oben) |
 | `FEATURE_EMERGENCY_PAUSE` | `M3075 L H` → Pause an der Pause-Position (`M3105 X Y Z`) |
 | `FEATURE_SENSIBLE_PRESSURE` (Sense Offset) | `M3909 P S A` über Babysteps. Vorgabe 2500 Digits (`RF_SENSE_OFFSET_DIGITS`, bis v1.0.31 1000). Im Klon-Druck (`M605 S2`) gilt nur für diesen Druck `RF_SENSE_OFFSET_CLONE_175` 4000 bzw. `RF_SENSE_OFFSET_CLONE_285` 4200 (nach dem Filament von T0), auch wenn `M605 S2` erst nach dem AutoStart kommt. `M3909 P…` ohne Klon setzt die Schwelle wie bisher fest. |
-| `FEATURE_DIGIT_FLOW_COMPENSATION` | `M3911 S F L H` |
+| `FEATURE_DIGIT_FLOW_COMPENSATION` | `M3911 S F L H`. Ab v1.0.33 Vorgabe −30 % Fluss / −30 % Tempo (`RF_FLOW_COMP_FLOW_PERCENT` / `_FEED_PERCENT`, vorher 0 = aus): drückt die Düse stärker, gibt es weniger Material und es wird langsamer. Positive Werte erhöhen bei hoher Kraft Fluss und Tempo, dadurch steigt die Kraft weiter. Im Klon-Druck (`M605 S2`) ist die Kompensation aus, weil zwei Düsen drücken und die Kraft etwa doppelt so hoch ist. Die Vorgabe gilt nach `M502`; ein vorhandenes EEPROM behält seine Werte. |
 | `FEATURE_ZERO_DIGITS` | DMS wird bei Druckstart genullt |
 | Gehäuselüfter `M3120/M3121`, FETs `M3300` (ab v1.0.28 mit `RF_FET_OUTPUTS`), 230V `M3301` | wie Repetier |
 | Ausgeben `M3079`, `M3060`, `M3070` | vorhanden |

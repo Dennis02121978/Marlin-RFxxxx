@@ -99,7 +99,7 @@ img("17_dms_features",
 img("18_dms_untermenues",
     ([B("DMS Features"), E("Level digits", " 2500"), E("Max um", "180"), E("AutoStart", "aus")], 1),
     ([B("DMS Features"), E("Min -digits", "11000"), E("Max digits", "11000")], 1),
-    ([B("DMS Features"), E("Digit Min", " 770"), E("Digit Max", "1540"), E("dFlow %", "  0")], 3))
+    ([B("DMS Features"), E("Digit Min", " 770"), E("Digit Max", "1540"), E("dFlow %", "-30")], 3))
 
 # 19 Temperaturen PID
 img("19_temperaturen_pid",
