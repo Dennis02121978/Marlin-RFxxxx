@@ -2764,6 +2764,8 @@ void MarlinSettings::postprocess() {
         _FIELD_TEST(rf_settings);
         rf_settings_t rfs;
         EEPROM_READ(rfs);
+        // v1.0.34: the old default range 770..1540 is inside the normal printing force and throttled every print
+        if (rfs.flow_min == 770 && rfs.flow_max == 1540) { rfs.flow_min = RF_FLOW_COMP_MIN; rfs.flow_max = RF_FLOW_COMP_MAX; }
         if (!validating) { rf.settings = rfs; rf.apply_settings(); }
       }
       #endif

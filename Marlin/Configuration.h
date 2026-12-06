@@ -165,8 +165,8 @@
 #define RF_EMERGENCY_PAUSE_MAX  11000 // digits, 0 = off (M3075 H)
 #define RF_FLOW_COMP_FLOW_PERCENT -30 // %, 0 = off (M3911 S)
 #define RF_FLOW_COMP_FEED_PERCENT -30 // %, 0 = off (M3911 F)
-#define RF_FLOW_COMP_MIN        770   // digits (M3911 L)
-#define RF_FLOW_COMP_MAX       1540   // digits (M3911 H)
+#define RF_FLOW_COMP_MIN       7700   // digits (M3911 L)
+#define RF_FLOW_COMP_MAX      11000   // digits (M3911 H)
 // ==== END RF CONFIG CREATOR ====
 #ifndef RF_FILAMENT_DIA_T1
   #define RF_FILAMENT_DIA_T1 RF_FILAMENT_DIA

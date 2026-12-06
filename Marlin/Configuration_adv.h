@@ -4351,10 +4351,11 @@
     #define RF_FLOW_COMP_FEED_PERCENT -30   // % speed at RF_FLOW_COMP_MAX
   #endif
   #ifndef RF_FLOW_COMP_MIN
-    #define RF_FLOW_COMP_MIN        770   // digits (Klipper flow_min 400)
+    #define RF_FLOW_COMP_MIN       7700   // digits, like RF Repetier: 70 % of RF_EMERGENCY_PAUSE_MAX (Klipper flow_min 4000)
   #endif
   #ifndef RF_FLOW_COMP_MAX
-    #define RF_FLOW_COMP_MAX       1540   // digits (Klipper flow_max 800)
+    #define RF_FLOW_COMP_MAX      11000   // digits, like RF Repetier: RF_EMERGENCY_PAUSE_MAX (Klipper flow_max 6000).
+                                          // Normal printing gives about 1100-1600 digits: lower values throttle every print.
   #endif
   #define RF_FLOW_COMP_MIN_Z        0.2   // mm, only above this Z
 
@@ -4418,6 +4419,6 @@
   // Boot screen like the Klipper display (rf_display.cfg: rf_splash, _RF_INFO)
   #define RF_BOOTSCREEN
   #define RF_BOOT_TITLE   "3D-Artmaker"
-  #define RF_BOOT_VERSION "v1.0.33"   // Marlin-RFxxxx release
+  #define RF_BOOT_VERSION "v1.0.34"   // Marlin-RFxxxx release
   #define RF_BOOT_STAND   "06.12.2026"
 #endif

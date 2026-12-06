@@ -322,8 +322,11 @@ static void menu_rf_estop() {
 static void menu_rf_flowcmp() {
   START_MENU();
   BACK_ITEM_F(F("DMS Features"));
-  EDIT_ITEM_FAST_F(int4, F("Digit Min"), &rf.settings.flow_min, 0, 9999);
-  EDIT_ITEM_FAST_F(int4, F("Digit Max"), &rf.settings.flow_max, 0, 9999);
+  // 5 digits (default 7700 / 11000 like RF Repetier)
+  m_u16 = uint16_t(rf.settings.flow_min);
+  EDIT_ITEM_FAST_F(uint16_5, F("Digit Min"), &m_u16, 0, 32000, []{ rf.settings.flow_min = int16_t(m_u16); });
+  m_u16b = uint16_t(rf.settings.flow_max);
+  EDIT_ITEM_FAST_F(uint16_5, F("Digit Max"), &m_u16b, 0, 32000, []{ rf.settings.flow_max = int16_t(m_u16b); });
   EDIT_ITEM_FAST_F(int8, F("dFlow %"), &rf.settings.flow_percent, -99, 99);
   EDIT_ITEM_FAST_F(int8, F("dFeed %"), &rf.settings.feed_percent, -90, 99);
   END_MENU();
