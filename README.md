@@ -150,6 +150,12 @@ Menü **Konfiguration → Temperaturen PID → Hotend**: V1, V2 Original, V3 NTC
 RF-Repetier-Menü „Sens.“). Wird sofort gespeichert und setzt Thermistor und PID. Per G-Code: `M3930 S1` (V1),
 `S2` (V2), `S3` (V3), `S4` (E3D), bei Dual mit `T1` für die zweite Düse, danach `M500`.
 
+### Filament und Düse wählen (ab v1.0.30)
+
+Menü **Konfiguration → Filament/Düse**: je Extruder Filament 1,75 / 2,85 / 3,00 mm und Düse 0,2 / 0,3 / 0,4 / 0,5 /
+0,6 / 0,8 / 1,0 mm. Wird sofort im EEPROM gespeichert. Klon-Druck geht, wenn links und rechts beides gleich ist.
+Per G-Code: `M3931 T1 F1.75 D0.4`, ohne F/D zeigt `M3931` die Werte.
+
 ### USB-Host (OctoPrint, Repetier-Server)
 
 OctoPrint schickt jede Zeile erst nach dem „ok“ der vorherigen. Der FTDI-Chip des RF-Boards hält Antworten

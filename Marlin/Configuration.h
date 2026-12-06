@@ -107,6 +107,9 @@
  *  RF_NOZZLE_DIA_T1   dual: right nozzle (T1) if different, e.g. left 0.4, right 0.6.
  *                     Different filament or nozzle left/right: no clone printing (menu item hidden,
  *                     M605 S2 refused with an error).
+ *                     Filament and nozzle are only the values of the first start: at runtime they are chosen per
+ *                     extruder in the menu Konfiguration -> Filament/Duese or with M3931 T F D and stored in
+ *                     the EEPROM (filament 1.75 / 2.85 / 3.00, nozzle 0.2 0.3 0.4 0.5 0.6 0.8 1.0).
  *  RF_HOTEND          installed hotend at the first start, like RF Repetier EXT0_HOTEND_TYPE. Changeable at
  *                     runtime: menu Konfiguration -> Temperaturen PID -> Hotend, or M3930 S1..4 (stored):
  *                       RF_HOTEND_V1   Renkforce hotend V1 (Repetier sensor 3, PID HT2)
@@ -174,8 +177,9 @@
 #ifndef RF_NOZZLE_DIA_T1
   #define RF_NOZZLE_DIA_T1 RF_NOZZLE_DIA
 #endif
-// Klon-Druck nur bei gleichem Filament und gleicher Duese links und rechts (sonst gibt es ihn nicht)
-#define RF_CLONE_ALLOWED() ((RF_FILAMENT_DIA_T1) == (RF_FILAMENT_DIA) && (RF_NOZZLE_DIA_T1) == (RF_NOZZLE_DIA))
+// Klon-Druck nur bei gleichem Filament und gleicher Duese links und rechts. Die Werte oben gelten nur beim ersten
+// Start, danach stehen sie im EEPROM (Menue Konfiguration -> Filament/Duese, M3931) und werden dort verglichen.
+#define RF_CLONE_ALLOWED() rf.clone_allowed()
 
 #if BOTH(RF_DUAL_EXTRUDER, RF_DUAL_CARRIAGE)
   #error "RF_DUAL_EXTRUDER and RF_DUAL_CARRIAGE: choose one (RF_DUAL_CARRIAGE = dual carriage with one hotend)."

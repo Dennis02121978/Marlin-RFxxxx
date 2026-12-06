@@ -85,7 +85,7 @@ void Renkforce::start_line() {
   const float slope_y = ENABLED(HAS_MULTI_EXTRUDER) ? 5.0f : 0.0f;   // Repetier: diagonal only on a dual
 
   // E values of Repetier are mm of 2.85 mm filament: same volume for other filaments
-  const float dia = ex ? float(RF_FILAMENT_DIA_T1) : float(RF_FILAMENT_DIA);
+  const float dia = filament_dia(ex);
   const float e_line = extrusion * len / 200.0f * sq(float(RF_STARTLINE_REF_DIA) / dia);
 
   // Repetier: flow compensation substituted for the line (M3911 S-75 F-90 L<S> H<P>)

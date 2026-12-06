@@ -61,7 +61,15 @@ typedef struct {
   int16_t  estop_min, estop_max;          // digits, 0/0 = off  M3076 S P
   bool     key_tone;                      // short tone on every key  M3924 K
   bool     melody;                        // melody at the print end  M3924 M
+  uint8_t  filament[EXTRUDERS];           // index in RF_FILAMENT_CHOICES per extruder  M3931 F (menu Filament/Duese)
+  uint8_t  nozzle[EXTRUDERS];             // index in RF_NOZZLE_CHOICES per extruder    M3931 D
 } rf_settings_t;
+
+// Filament and nozzle choices (menu Konfiguration -> Filament/Duese, M3931). Clone printing needs the same on both.
+#define RF_FILAMENT_CHOICES { 1.75f, 2.85f, 3.00f }
+#define RF_NOZZLE_CHOICES   { 0.2f, 0.3f, 0.4f, 0.5f, 0.6f, 0.8f, 1.0f }
+#define RF_FILAMENT_COUNT 3
+#define RF_NOZZLE_COUNT   7
 
 // Hotend types like the RF Repetier menu "Sens." (thermistor fit + PID of Repetier HT2/HT3/HT4)
 typedef struct { float r25, beta, shc, kp, ki, kd; } rf_hotend_t;
@@ -121,6 +129,12 @@ public:
   static void cold_pull();             // M3914 [P]
   static bool abort_key();             // Pause or Continue key pressed (also held) - for the tools above
   static void flow_reset();            // flow compensation factors back to 100 % at once
+  static float filament_dia(const uint8_t e);   // mm, from the EEPROM setting (menu / M3931)
+  static float nozzle_dia(const uint8_t e);     // mm
+  static bool set_filament(const uint8_t e, const float mm);   // nearest choice, false: not a choice
+  static bool set_nozzle(const uint8_t e, const float mm);
+  static bool clone_allowed();                  // dual: same filament and same nozzle on T0 and T1
+  static void clone_check();                    // clone printing on but no longer allowed: switch it off
   static void play_melody(const bool force);   // print end (M1001, M3925), only when settings.melody (or force)
   static int16_t digit_zcomp_digits;   // averaged |digits| for the digit Z compensation
 

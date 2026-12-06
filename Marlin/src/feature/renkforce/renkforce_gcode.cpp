@@ -51,6 +51,9 @@
  *  M3930 [S<1..4>] [T<e>] [A0]  hotend type like RF Repetier menu "Sens.": 1 V1, 2 V2 (stock), 3 V3 (NTC 3950),
  *                            4 E3D (Semitec 104GT-2). Sets thermistor (M305) and PID (M301); A0 = only store the type.
  *                            Not saved, M500 saves. Without S: report.
+ *  M3931 [T<e>] [F<mm>] [D<mm>]  filament (1.75 / 2.85 / 3.00) and nozzle (0.2 0.3 0.4 0.5 0.6 0.8 1.0) of extruder T
+ *                            (menu Konfiguration -> Filament/Duese). Clone printing only with the same on T0 and T1.
+ *                            Saved at once (EEPROM). Without F/D: report all extruders.
  *  M3922 [R V] [X Y Z E]     DRV8711 registers (test): without R read back registers 0..7 of all drivers,
  *                            R<0..6> V<value, decimal> writes one register (default X and Y, not stored,
  *                            a reset or M350/M906 writes the firmware values again)
@@ -66,6 +69,7 @@
 #include "../../gcode/queue.h"
 #include "../../module/planner.h"
 #include "../../module/motion.h"
+#include "../../module/settings.h"
 #include "../../MarlinCore.h"
 #if HAS_LEVELING
   #include "../bedlevel/bedlevel.h"
@@ -276,6 +280,26 @@ bool rf_process_mcode(const uint16_t code) {
       SERIAL_ECHOLNF(rf.settings.melody ? F("an") : F("aus"));
       break;
     case 3925: rf.play_melody(parser.boolval('P')); break;
+
+    case 3931: {
+      const uint8_t e = parser.seenval('T') ? parser.value_byte() : 0;
+      if (e >= EXTRUDERS) break;
+      bool changed = false;
+      if (parser.seenval('F')) {
+        if (!rf.set_filament(e, parser.value_float())) SERIAL_ECHOLNPGM("M3931 F: 1.75, 2.85 oder 3.00 (naechster Wert genommen)");
+        changed = true;
+      }
+      if (parser.seenval('D')) {
+        if (!rf.set_nozzle(e, parser.value_float())) SERIAL_ECHOLNPGM("M3931 D: 0.2 0.3 0.4 0.5 0.6 0.8 1.0 (naechster Wert genommen)");
+        changed = true;
+      }
+      if (changed) { rf.clone_check(); if (!printingIsActive()) settings.save(); }
+      for (uint8_t i = 0; i < EXTRUDERS; ++i)
+        SERIAL_ECHOLNPGM("T", i, ": Filament ", rf.filament_dia(i), " mm, Duese ", rf.nozzle_dia(i), " mm");
+      #if HAS_MULTI_EXTRUDER
+        SERIAL_ECHOLNF(rf.clone_allowed() ? F("Klon-Druck moeglich") : F("Klon-Druck gesperrt (verschieden)"));
+      #endif
+    } break;
 
     case 3912: rf.start_line(); break;
     case 3913: rf.load_filament(); break;

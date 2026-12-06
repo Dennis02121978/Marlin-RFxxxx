@@ -121,6 +121,23 @@ namespace {
     if (!READ(RF_KEY_CONTINUE_PIN)) SBI(k, K_CONT);
     return k;
   }
+
+  // display keys up / down / right: MarlinUI reads them in the interrupt (no tone there), so the key tone
+  // comes from here like for OK / back (quick_feedback) and the keys above. Bit 0 up, 1 down, 2 right.
+  uint8_t menu_key_state, menu_key_raw_last;
+  uint8_t read_menu_keys() {
+    uint8_t k = 0;
+    #if BUTTON_EXISTS(UP)
+      if (!READ(BTN_UP))   SBI(k, 0);
+    #endif
+    #if BUTTON_EXISTS(DOWN)
+      if (!READ(BTN_DOWN)) SBI(k, 1);
+    #endif
+    #if PIN_EXISTS(RF_KEY_RIGHT)
+      if (!READ(RF_KEY_RIGHT_PIN)) SBI(k, 2);
+    #endif
+    return k;
+  }
 }
 
 //
@@ -164,6 +181,10 @@ void Renkforce::reset_settings() {
   settings.estop_max   = RF_EMERGENCY_STOP_MAX;
   settings.key_tone    = true;
   settings.melody      = true;
+  for (uint8_t e = 0; e < EXTRUDERS; ++e) {
+    set_filament(e, e ? float(RF_FILAMENT_DIA_T1) : float(RF_FILAMENT_DIA));
+    set_nozzle(e, e ? float(RF_NOZZLE_DIA_T1) : float(RF_NOZZLE_DIA));
+  }
   apply_settings();
 }
 
@@ -180,12 +201,67 @@ void Renkforce::apply_settings() {
     if (ready) rf_rgb.set_mode(settings.rgb_mode);
   #endif
   rf_key_tone = settings.key_tone;
+  for (uint8_t e = 0; e < EXTRUDERS; ++e) {
+    if (settings.filament[e] >= RF_FILAMENT_COUNT) set_filament(e, e ? float(RF_FILAMENT_DIA_T1) : float(RF_FILAMENT_DIA));
+    if (settings.nozzle[e] >= RF_NOZZLE_COUNT)     set_nozzle(e, e ? float(RF_NOZZLE_DIA_T1) : float(RF_NOZZLE_DIA));
+  }
+  if (ready) clone_check();
   rf_drv.refresh();   // no reset at runtime, the drivers would lose their microstep position
 }
 
 //
-// Melody at the print end (like Klipper RF_MELODY): "Shave and a Haircut - two bits" (C G G A G - B C, one octave
-// up), twice. SD prints: M1001, host prints: M3925 from the end G-code of the Config Creator. Played at most once
+// Filament and nozzle per extruder (EEPROM). The Configuration.h values RF_FILAMENT_DIA(_T1) / RF_NOZZLE_DIA(_T1)
+// are only the defaults of the first start (and of "Werkseinstellungen").
+//
+static const float rf_fil_choices[RF_FILAMENT_COUNT] = RF_FILAMENT_CHOICES,
+                   rf_noz_choices[RF_NOZZLE_COUNT]   = RF_NOZZLE_CHOICES;
+
+static uint8_t nearest_choice(const float *c, const uint8_t n, const float mm, bool &exact) {
+  uint8_t best = 0;
+  for (uint8_t i = 1; i < n; ++i) if (ABS(c[i] - mm) < ABS(c[best] - mm)) best = i;
+  exact = ABS(c[best] - mm) < 0.03f;
+  return best;
+}
+
+float Renkforce::filament_dia(const uint8_t e) {
+  const uint8_t i = settings.filament[e < EXTRUDERS ? e : 0];
+  return rf_fil_choices[i < RF_FILAMENT_COUNT ? i : 1];
+}
+float Renkforce::nozzle_dia(const uint8_t e) {
+  const uint8_t i = settings.nozzle[e < EXTRUDERS ? e : 0];
+  return rf_noz_choices[i < RF_NOZZLE_COUNT ? i : 2];
+}
+bool Renkforce::set_filament(const uint8_t e, const float mm) {
+  if (e >= EXTRUDERS) return false;
+  bool exact; settings.filament[e] = nearest_choice(rf_fil_choices, RF_FILAMENT_COUNT, mm, exact);
+  return exact;
+}
+bool Renkforce::set_nozzle(const uint8_t e, const float mm) {
+  if (e >= EXTRUDERS) return false;
+  bool exact; settings.nozzle[e] = nearest_choice(rf_noz_choices, RF_NOZZLE_COUNT, mm, exact);
+  return exact;
+}
+bool Renkforce::clone_allowed() {
+  #if HAS_MULTI_EXTRUDER
+    return settings.filament[0] == settings.filament[1] && settings.nozzle[0] == settings.nozzle[1];
+  #else
+    return false;
+  #endif
+}
+void Renkforce::clone_check() {
+  #if ENABLED(MULTI_NOZZLE_DUPLICATION)
+    if (extruder_duplication_enabled && !clone_allowed() && !printingIsActive()) {
+      set_duplication_enabled(false);
+      SERIAL_ECHOLNPGM("Klon-Druck aus: Filament oder Duese links/rechts verschieden");
+      LCD_MESSAGE_F("Klon-Druck aus");
+    }
+  #endif
+}
+
+//
+// Melody at the print end (like Klipper RF_MELODY): beginning of "La Cucaracha" (in C: G G G C E, G G G C E,
+// C C B B A A G = "la cucaracha, la cucaracha, ya no puede caminar"), not the whole song.
+// SD prints: M1001, host prints: M3925 from the end G-code of the Config Creator. Played at most once
 // per minute (SD file with M3925 and M1001). The tone queue waits when it is full.
 //
 void Renkforce::play_melody(const bool force) {
@@ -193,15 +269,24 @@ void Renkforce::play_melody(const bool force) {
   if (!force && (!settings.melody || (last_ms && PENDING(millis(), last_ms + 60000UL)))) return;
   last_ms = millis() | 1;
   #if HAS_SOUND
-    static const uint16_t shave[][2] PROGMEM = {   // ms, Hz (0 = rest)
-      { 400, 2093 }, { 100, 0 }, { 150, 1568 }, { 100, 0 }, { 150, 1568 }, { 100, 0 }, { 400, 1760 }, { 100, 0 },
-      { 400, 1568 }, { 600, 0 }, { 400, 1976 }, { 100, 0 }, { 400, 2093 }
+    #define _G6 1568
+    #define _A6 1760
+    #define _B6 1976
+    #define _C7 2093
+    #define _E7 2637
+    static const uint16_t cucaracha[][2] PROGMEM = {   // ms, Hz (0 = rest)
+      { 110, _G6 }, { 40, 0 }, { 110, _G6 }, { 40, 0 }, { 110, _G6 }, { 40, 0 }, { 420, _C7 }, { 60, 0 }, { 560, _E7 }, { 220, 0 },
+      { 110, _G6 }, { 40, 0 }, { 110, _G6 }, { 40, 0 }, { 110, _G6 }, { 40, 0 }, { 420, _C7 }, { 60, 0 }, { 560, _E7 }, { 320, 0 },
+      { 260, _C7 }, { 40, 0 }, { 130, _C7 }, { 30, 0 }, { 130, _B6 }, { 30, 0 }, { 130, _B6 }, { 30, 0 },
+      { 130, _A6 }, { 30, 0 }, { 130, _A6 }, { 30, 0 }, { 600, _G6 }
     };
-    for (uint8_t r = 0; r < 2; ++r) {
-      if (r) BUZZ(900, 0);
-      for (uint8_t i = 0; i < COUNT(shave); ++i)
-        BUZZ(pgm_read_word(&shave[i][0]), pgm_read_word(&shave[i][1]));
-    }
+    for (uint8_t i = 0; i < COUNT(cucaracha); ++i)
+      BUZZ(pgm_read_word(&cucaracha[i][0]), pgm_read_word(&cucaracha[i][1]));
+    #undef _G6
+    #undef _A6
+    #undef _B6
+    #undef _C7
+    #undef _E7
   #endif
 }
 
@@ -278,6 +363,11 @@ void Renkforce::report_settings(const bool forReplay) {
   SERIAL_ECHOLNPGM(" S", settings.estop_min, " P", settings.estop_max);
   _RF_ECHO_CMD("  M3924");
   SERIAL_ECHOLNPGM(" K", settings.key_tone, " M", settings.melody);
+  if (!forReplay) { SERIAL_ECHO_MSG("; Renkforce filament / nozzle (mm) per extruder:"); }
+  for (uint8_t e = 0; e < EXTRUDERS; ++e) {
+    _RF_ECHO_CMD("  M3931");
+    SERIAL_ECHOLNPGM(" T", e, " F", filament_dia(e), " D", nozzle_dia(e));
+  }
   #if PIN_EXISTS(RF_RGB_R)
     if (!forReplay) { SERIAL_ECHO_MSG("; Renkforce RGB light: mode, colors heating/printing/cooling/idle/manual:"); }
     _RF_ECHO_CMD("  M3308");
@@ -963,7 +1053,14 @@ void Renkforce::handle_keys_now(const millis_t ms) {
   for (uint8_t k = 0; k < K_COUNT; ++k) {
     if (TEST(pressed, k)) { key_down_ms[k] = ms; key_holding[k] = false; }
   }
-  if (pressed) ui.chirp();   // short, soft key tone (menu Tastenton, M3924 K)
+  // menu keys up / down / right (debounced the same way)
+  const uint8_t mraw = read_menu_keys();
+  const uint8_t mstable = (mraw == menu_key_raw_last) ? mraw : menu_key_state;
+  menu_key_raw_last = mraw;
+  const uint8_t mpressed = mstable & ~menu_key_state;
+  menu_key_state = mstable;
+
+  if (pressed || mpressed) ui.chirp();   // short, soft key tone on every key (menu Tastenton, M3924 K)
 
   // Z keys like RF Repetier (moveZAction): Z_UP moves the bed up (Z smaller), Z_DOWN moves it down.
   //  - mod page of the status screen: Z offset -/+ 5 um (zOffsetMinusAction / zOffsetPlusAction)

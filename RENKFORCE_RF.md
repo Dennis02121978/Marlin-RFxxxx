@@ -14,8 +14,8 @@ Renkforce Config Creator (Auswahl „Marlin“). Auskommentierte Werte nehmen de
 | `RF_DUAL_CARRIAGE` | Dual-Schlitten mit nur einem Hotend (links, T0): ein Extruder, X wie T0 beim Dual (0 bis `RF_X_MAX`, z. B. RF2000 210) |
 | Dual-Geometrie | Am X-Schalter steht die linke Düse (T0) auf X 0, die rechte (T1) auf X = Versatz. `RF_X_MAX` ist der Fahrweg des Schlittens, unabhängig vom Versatz: T0 druckt X 0 bis `RF_X_MAX`, T1 Versatz bis `RF_X_MAX` + Versatz (RF2000, Versatz 33,9: T0 0–210, T1 33,9–243,9). Heizbett-Scan im Bereich von T0, alle 20 mm |
 | `RF_FILAMENT_DIA` | 1.75 / 2.85 / 3.00 mm |
-| `RF_FILAMENT_DIA_T1` | Dual: Filament rechts (T1), nur wenn anders als links. Normaler Dual-Druck braucht es nicht (der Slicer rechnet je Extruder). Klon-Druck gibt es dann nicht (ab v1.0.21): Der Menüpunkt fehlt, `M605 S2` wird mit Fehler abgelehnt, weil T1 dort die Schritte von T0 bekäme. |
-| `RF_NOZZLE_DIA` / `RF_NOZZLE_DIA_T1` | Düse (links) und Düse rechts (T1, nur wenn anders), Vorgabe 0,4 mm. Nur für den Klon-Druck: Bei verschiedenen Düsen gibt es ihn nicht. |
+| `RF_FILAMENT_DIA_T1` | Dual: Filament rechts (T1), nur wenn anders als links. Normaler Dual-Druck braucht es nicht (der Slicer rechnet je Extruder). Klon-Druck gibt es dann nicht (ab v1.0.21): Der Menüpunkt fehlt, `M605 S2` wird mit Fehler abgelehnt, weil T1 dort die Schritte von T0 bekäme. Ab v1.0.30 nur noch der Wert beim ersten Start, danach im Display wählbar (siehe „Filament und Düse“). |
+| `RF_NOZZLE_DIA` / `RF_NOZZLE_DIA_T1` | Düse (links) und Düse rechts (T1, nur wenn anders), Vorgabe 0,4 mm. Nur für den Klon-Druck: Bei verschiedenen Düsen gibt es ihn nicht. Ab v1.0.30 nur noch der Wert beim ersten Start. |
 | `RF_HOTEND` | Hotend beim ersten Start: `RF_HOTEND_V1`, `RF_HOTEND_V2` (Original), `RF_HOTEND_V3` (NTC 3950), `RF_HOTEND_E3D` (Semitec 104-GT2). Ab v1.0.9 im Betrieb umschaltbar: Menü **Konfiguration → Temperaturen PID → Hotend** oder `M3930 S1..4 [T0/1]` (wie RF-Repetier-Menü „Sens.“). Setzt Thermistor (Sensor 1000, Steinhart-Hart-Fit an die Repetier-Tabellen 3/13/8, höchstens 1,1 °C Abweichung bei 150–280 °C, `M305`) und PID (Repetier HT2/HT3/HT4, `M301`). Heizbett Sensor 3 und PID 53,74/7,48/96,52 wie Repetier. Danach am besten `M303 E0 S220 C8 U1` + `M500` |
 | `RF_X_MAX`, `RF_Y_MAX`, `RF_Z_MAX` | Bauraum wie RF Repetier (`X_MAX_LENGTH_PRINT`, `Y_MAX_LENGTH`, `Z_MAX_LENGTH`), siehe „Bauraum und Home“ |
 | `RF_E_STEPS` | Extruder-Schritte/mm (32 Mikroschritte) |
@@ -167,13 +167,33 @@ Flashen die eigenen Werte wieder senden (`M350` vor `M92`) und `M500`.
 
 ## Tastenton und Melodie (ab v1.0.28)
 
-- **Tastenton:** kurzer, leiser Klick bei jedem Tastendruck (Display-Tasten über Marlins `LCD_FEEDBACK_FREQUENCY_*`,
-  2 ms / 5 kHz, Z-, E-, Pause- und Weiter-Taste in `renkforce.cpp`). `SPEAKER` ist an: der Summer wird mit der
-  Tonfrequenz getaktet, so hat die Melodie verschiedene Tonhöhen.
-- **Melodie am Druckende:** „Shave and a Haircut – two bits“ (C G G A G – H C eine Oktave hoch), zweimal (`Renkforce::play_melody`, Ton-Warteschlange `TONE_QUEUE_LENGTH 10`). SD-Druck:
+- **Tastenton:** kurzer, leiser Klick bei jedem Tastendruck (2 ms / 5 kHz, `LCD_FEEDBACK_FREQUENCY_*`). OK und
+  Zurück über Marlin, ab v1.0.30 auch Hoch, Runter und Rechts (vorher ohne Ton) sowie Z-, E-, Pause- und Weiter-Taste
+  in `renkforce.cpp`. `SPEAKER` ist an: der Summer wird mit der Tonfrequenz getaktet, so hat die Melodie verschiedene
+  Tonhöhen.
+- **Melodie am Druckende:** ab v1.0.30 der Anfang von „La Cucaracha“ (in C: G G G C E, G G G C E, C C H H A A G),
+  nicht das ganze Lied (`Renkforce::play_melody`). Bis v1.0.29 „Shave and a Haircut“. SD-Druck:
   aus `M1001`. Host-Druck: `M3925` im End-G-Code (Config Creator). Höchstens einmal pro Minute.
 - **Schalten:** Menü Konfiguration → Tastenton / Melodie Ende, `M3924 K0|1 M0|1`, im EEPROM (`M500`). `M3925 P1` spielt
   die Melodie auch, wenn sie aus ist.
+
+## Filament und Düse je Extruder (ab v1.0.30)
+
+Menü **Konfiguration → Filament/Düse**: oben die aktuellen Werte (`T0 Fil/Düse 2.85/0.4`, beim Dual auch T1), darunter
+**Filament T0**, **Düse T0** (beim Dual auch T1) zur Auswahl:
+
+- Filament 1,75 / 2,85 / 3,00 mm
+- Düse 0,2 / 0,3 / 0,4 / 0,5 / 0,6 / 0,8 / 1,0 mm
+
+Die Auswahl wird sofort im EEPROM gespeichert (nur außerhalb eines Drucks wählbar). Beim Dual steht unten
+„Klon-Druck möglich“ oder „Klon: gesperrt“; sind die Werte verschieden, gibt es den Punkt **T1 wie T0 setzen**. Der
+Klon-Druck vergleicht genau diese Werte: sind beide Seiten gleich, ist er frei. Wird ein Wert geändert, während der
+Klon-Druck an ist, und passt er nicht mehr, schaltet die Firmware den Klon-Druck aus.
+
+Per G-Code: `M3931 [T0|1] [F<mm>] [D<mm>]`, z. B. `M3931 T1 F1.75 D0.4`. Ohne F/D zeigt `M3931` alle Werte und ob
+Klon-Druck möglich ist. `M503` gibt die Zeilen mit aus. Die Werte aus der Configuration.h (`RF_FILAMENT_DIA`,
+`RF_FILAMENT_DIA_T1`, `RF_NOZZLE_DIA`, `RF_NOZZLE_DIA_T1`) gelten nur beim ersten Start und nach „Werkseinstellungen“.
+Das Filament benutzt die Firmware außerdem für die Menge der Startlinie (`M3912`); den Druck selbst rechnet der Slicer.
 
 ## 24-V-Ausgänge X42 / X44 (ab v1.0.28 nur auf Wunsch)
 
@@ -195,12 +215,12 @@ wird.
 
 Beide Hotends drucken gleichzeitig dasselbe Teil: T1 sitzt fest um den Düsenversatz (RF2000 33,9 mm) rechts neben T0 und fährt mit, sein Extruder bekommt dieselben Schritte wie T0 (Marlin `MULTI_NOZZLE_DUPLICATION`, bei `RF_DUAL_EXTRUDER` eingeschaltet).
 
-- **Einschalten:** Menü **Konfiguration → Klon-Druck: aus**, nur außerhalb eines Drucks. Ab v1.0.28 kommt vorher ein Hinweis: nur bei gleicher Düse und gleichem Filament links und rechts, sonst druckt T1 nicht richtig, und die Hotends müssen in Z ausgerichtet sein. Erst „Ja, einschalten“ schaltet ein (wird zu „Klon-Druck: an“). `M605 S2` gibt denselben Hinweis in der Konsole und kurz im Display aus. Die Firmware kennt nur die Werte aus der Configuration.h, nicht die wirklich eingebaute Düse. Oder per G-Code `M605 S2` am Anfang des Start-G-Codes, vor den Temperaturen. Ausschalten mit `M605 S0` oder im Menü. Nach dem Ausschalten des Druckers ist der Klon-Druck aus.
+- **Einschalten:** Menü **Konfiguration → Klon-Druck: aus**, nur außerhalb eines Drucks. Ab v1.0.28 kommt vorher ein Hinweis: nur bei gleicher Düse und gleichem Filament links und rechts, sonst druckt T1 nicht richtig, und die Hotends müssen in Z ausgerichtet sein. Erst „Ja, einschalten“ schaltet ein (wird zu „Klon-Druck: an“). `M605 S2` gibt denselben Hinweis in der Konsole und kurz im Display aus. Die Firmware kennt nur die Werte aus dem Menü Filament/Düse (ab v1.0.30, vorher aus der Configuration.h), nicht die wirklich eingebaute Düse. Oder per G-Code `M605 S2` am Anfang des Start-G-Codes, vor den Temperaturen. Ausschalten mit `M605 S0` oder im Menü. Nach dem Ausschalten des Druckers ist der Klon-Druck aus.
 - **Temperatur:** `M104`/`M109` für T0 setzen T1 auf dieselbe Temperatur, `M109` wartet auf beide.
 - **Werkzeugwechsel:** `T1` wird im Klon-Druck ignoriert (Meldung `Klon-Druck: T1 ignoriert`).
 - **Slicer:** Profil mit einem Extruder. Alle Teile zusammen müssen in X schmaler sein als der Versatz minus etwa 2 mm (RF2000 unter 32 mm), sonst druckt T1 in das Teil von T0. Die Kopie liegt um den Versatz rechts daneben und muss noch auf das Bett passen. Marlin prüft die Breite nicht.
 - Beide Düsen müssen in Z gleich lang sein (Menü „Hotends ausrichten“).
-- **Nur mit gleichem Filament und gleicher Düse** links und rechts (ab v1.0.21). Sind `RF_FILAMENT_DIA_T1` oder `RF_NOZZLE_DIA_T1` anders als links, steht im Menü **Klon: gesperrt** mit den Werten von T0 und T1 (ab v1.0.28, vorher fehlte der Punkt), und `M605 S2` meldet `Klon-Druck gesperrt`. T1 bekäme sonst die Schritte von T0 und förderte falsch viel.
+- **Nur mit gleichem Filament und gleicher Düse** links und rechts (ab v1.0.21). Sind Filament oder Düse rechts anders als links (ab v1.0.30 im Menü **Filament/Düse** bzw. `M3931`, vorher `RF_FILAMENT_DIA_T1` / `RF_NOZZLE_DIA_T1`), steht im Menü **Klon: gesperrt** mit den Werten von T0 und T1 und einem Sprung ins Menü Filament/Düse, und `M605 S2` meldet `Klon-Druck gesperrt`. T1 bekäme sonst die Schritte von T0 und förderte falsch viel.
 
 ## Hotends ausrichten in Z (jeder Dual mit zwei Hotends)
 

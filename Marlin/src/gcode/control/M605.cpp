@@ -31,6 +31,9 @@
 #include "../../module/tool_change.h"
 #include "../../module/planner.h"
 #include "../../lcd/marlinui.h"
+#if ENABLED(RENKFORCE_RF)
+  #include "../../feature/renkforce/renkforce.h"
+#endif
 
 #define DEBUG_OUT ENABLED(DEBUG_DXC_MODE)
 #include "../../core/debug_out.h"
@@ -176,8 +179,10 @@
         // T1 bekaeme die Schritte von T0 und foerderte falsch viel
         if (ena && !RF_CLONE_ALLOWED()) {
           ena = false;
-          SERIAL_ERROR_MSG("Klon-Druck gesperrt: T0 " STRINGIFY(RF_FILAMENT_DIA) " mm Filament / Duese " STRINGIFY(RF_NOZZLE_DIA)
-                           " mm, T1 " STRINGIFY(RF_FILAMENT_DIA_T1) " mm / " STRINGIFY(RF_NOZZLE_DIA_T1) " mm. Geht nur mit gleichem Filament und gleicher Duese.");
+          SERIAL_ERROR_START();
+          SERIAL_ECHOLNPGM("Klon-Druck gesperrt: T0 ", rf.filament_dia(0), " mm Filament / Duese ", rf.nozzle_dia(0),
+                           " mm, T1 ", rf.filament_dia(1), " mm / ", rf.nozzle_dia(1),
+                           " mm. Geht nur mit gleichem Filament und gleicher Duese (Menue Filament/Duese, M3931).");
           LCD_ALERTMESSAGE_F("Klon-Druck gesperrt");
         }
         // Die Config kennt nur die eingetragenen Werte: Hinweis bei jedem Einschalten

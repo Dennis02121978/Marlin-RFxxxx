@@ -610,6 +610,73 @@ void Renkforce::ask_zoffset_save(const float mm) {
   });
 }
 
+// ---- Filament und Duese je Extruder (EEPROM, M3931). Klon-Druck nur, wenn beide gleich sind ----
+static uint8_t filnoz_e;
+static char filnoz_txt[EXTRUDERS][12];
+static const char* filnoz_line(const uint8_t e) {
+  char f[8], d[8];
+  dtostrf(rf.filament_dia(e), 1, 2, f);
+  dtostrf(rf.nozzle_dia(e), 1, 1, d);
+  sprintf_P(filnoz_txt[e], PSTR("%s/%s"), f, d);
+  return filnoz_txt[e];
+}
+static void filnoz_done() { rf.clone_check(); save_now(); ui.goto_previous_screen(); }
+static void fil_pick(const float mm) { rf.set_filament(filnoz_e, mm); filnoz_done(); }
+static void noz_pick(const float mm) { rf.set_nozzle(filnoz_e, mm); filnoz_done(); }
+static void menu_rf_filament_pick() {
+  static char now[8];
+  dtostrf(rf.filament_dia(filnoz_e), 1, 2, now);
+  START_MENU();
+  BACK_ITEM_F(F("Filament/Düse"));
+  STATIC_ITEM_F(F("Jetzt: "), SS_LEFT, now);
+  ACTION_ITEM_F(F("1.75 mm"), []{ fil_pick(1.75f); });
+  ACTION_ITEM_F(F("2.85 mm"), []{ fil_pick(2.85f); });
+  ACTION_ITEM_F(F("3.00 mm"), []{ fil_pick(3.00f); });
+  END_MENU();
+}
+static void menu_rf_nozzle_pick() {
+  static char now[8];
+  dtostrf(rf.nozzle_dia(filnoz_e), 1, 1, now);
+  START_MENU();
+  BACK_ITEM_F(F("Filament/Düse"));
+  STATIC_ITEM_F(F("Jetzt: "), SS_LEFT, now);
+  ACTION_ITEM_F(F("0.2 mm"), []{ noz_pick(0.2f); });
+  ACTION_ITEM_F(F("0.3 mm"), []{ noz_pick(0.3f); });
+  ACTION_ITEM_F(F("0.4 mm"), []{ noz_pick(0.4f); });
+  ACTION_ITEM_F(F("0.5 mm"), []{ noz_pick(0.5f); });
+  ACTION_ITEM_F(F("0.6 mm"), []{ noz_pick(0.6f); });
+  ACTION_ITEM_F(F("0.8 mm"), []{ noz_pick(0.8f); });
+  ACTION_ITEM_F(F("1.0 mm"), []{ noz_pick(1.0f); });
+  END_MENU();
+}
+static void menu_rf_filnoz() {
+  START_MENU();
+  BACK_ITEM_F(F("Konfiguration"));
+  STATIC_ITEM_F(F("T0 Fil/Düse "), SS_LEFT, filnoz_line(0));
+  #if HAS_MULTI_EXTRUDER
+    STATIC_ITEM_F(F("T1 Fil/Düse "), SS_LEFT, filnoz_line(1));
+  #endif
+  if (!printingIsActive()) {
+    SUBMENU_F(F(TERN(HAS_MULTI_EXTRUDER, "Filament T0", "Filament")), []{ filnoz_e = 0; ui.goto_screen(menu_rf_filament_pick); });
+    SUBMENU_F(F(TERN(HAS_MULTI_EXTRUDER, "Düse T0", "Düse")),         []{ filnoz_e = 0; ui.goto_screen(menu_rf_nozzle_pick); });
+    #if HAS_MULTI_EXTRUDER
+      SUBMENU_F(F("Filament T1"), []{ filnoz_e = 1; ui.goto_screen(menu_rf_filament_pick); });
+      SUBMENU_F(F("Düse T1"),     []{ filnoz_e = 1; ui.goto_screen(menu_rf_nozzle_pick); });
+      if (!rf.clone_allowed())
+        ACTION_ITEM_F(F("T1 wie T0 setzen"), []{
+          rf.settings.filament[1] = rf.settings.filament[0];
+          rf.settings.nozzle[1] = rf.settings.nozzle[0];
+          save_now(); ui.refresh();
+        });
+    #endif
+  }
+  #if HAS_MULTI_EXTRUDER
+    if (rf.clone_allowed()) STATIC_ITEM_F(F("Klon-Druck möglich"), SS_LEFT);
+    else                    STATIC_ITEM_F(F("Klon: gesperrt"), SS_LEFT);
+  #endif
+  END_MENU();
+}
+
 // ---- Klon-Druck (Dual): beide Hotends drucken dasselbe Teil, T1 faehrt fest um den Versatz daneben ----
 #if ENABLED(MULTI_NOZZLE_DUPLICATION)
   static void rf_clone_set(const bool on) {
@@ -624,7 +691,7 @@ void Renkforce::ask_zoffset_save(const float mm) {
   }
 
   // Vor dem Einschalten: T1 bekommt die Schritte von T0. Das passt nur bei gleicher Duese und gleichem
-  // Filament links und rechts, sonst foerdert T1 falsch viel. Die Config kennt nur die eingetragenen Werte.
+  // Filament links und rechts, sonst foerdert T1 falsch viel. Verglichen werden die Werte im Menue Filament/Duese.
   static void menu_rf_clone_confirm() {
     START_MENU();
     STATIC_ITEM_F(F("Nur bei gleicher"), SS_LEFT);
@@ -647,9 +714,9 @@ void Renkforce::ask_zoffset_save(const float mm) {
     STATIC_ITEM_F(F("nur bei gleicher"), SS_LEFT);
     STATIC_ITEM_F(F("Düse+gleichem"), SS_LEFT);
     STATIC_ITEM_F(F("Filament L und R"), SS_LEFT);
-    STATIC_ITEM_F(F("T0 " STRINGIFY(RF_FILAMENT_DIA) "/" STRINGIFY(RF_NOZZLE_DIA)), SS_LEFT);
-    STATIC_ITEM_F(F("T1 " STRINGIFY(RF_FILAMENT_DIA_T1) "/" STRINGIFY(RF_NOZZLE_DIA_T1)), SS_LEFT);
-    STATIC_ITEM_F(F("(Filament/Düse)"), SS_LEFT);
+    STATIC_ITEM_F(F("T0 "), SS_LEFT, filnoz_line(0));
+    STATIC_ITEM_F(F("T1 "), SS_LEFT, filnoz_line(1));
+    SUBMENU_F(F("Filament/Düse"), menu_rf_filnoz);
     END_MENU();
   }
 #endif
@@ -671,6 +738,7 @@ static void menu_rf_config() {
       else                              SUBMENU_F(F("Klon-Druck: aus"), menu_rf_clone_confirm);
     }
   #endif
+  SUBMENU_F(F("Filament/Düse"), menu_rf_filnoz);
   SUBMENU_F(F("DMS Features"), menu_rf_dms);
   SUBMENU_F(F("Temperaturen PID"), menu_rf_pid);
   EDIT_ITEM_FAST_F(float5_25, F("Beschleunigung"), &planner.settings.acceleration, 25, 5000);
