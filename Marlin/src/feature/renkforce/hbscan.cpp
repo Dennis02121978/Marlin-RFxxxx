@@ -545,11 +545,12 @@ void Renkforce::z_offset_scan() {
   BUZZ(100, 2000);
 }
 
-// M3901 [L<mm>] [H<mm>] - hot Z offset before the print, like Klipper HOT_Z_PROBE:
-// random point L..H mm from the first matrix point (X and Y), 1st contact cleans the nozzle (only shown),
-// 2nd contact 5 mm away (random direction) counts. The matrix is shifted for this print only (not saved).
+// M3901 [L<mm>] [H<mm>] [Y<mm>] - hot Z offset before the print, like Klipper HOT_Z_PROBE:
+// with Y: on the line Y (in front, height of the prime line), X random L..H mm, 2nd contact 5 mm further in X;
+// without Y: random point L..H mm from the first matrix point (X and Y), 2nd contact 5 mm away (random direction).
+// The 1st contact cleans the nozzle (only shown), the 2nd counts. The matrix is shifted for this print only (not saved).
 // Needs a hot nozzle (target and temperature at least EXTRUDE_MINTEMP), otherwise the print is aborted.
-void Renkforce::hot_z_probe(const float lo_mm, const float hi_mm) {
+void Renkforce::hot_z_probe(const float lo_mm, const float hi_mm, const float y_mm) {
   const uint8_t e = active_extruder;
   const celsius_t tg = thermalManager.degTargetHotend(e);
   const celsius_float_t t = thermalManager.degHotend(e);
@@ -569,15 +570,24 @@ void Renkforce::hot_z_probe(const float lo_mm, const float hi_mm) {
   SoftEndstopsOff soft_off;
   status(F("Heissmessung"));
 
-  // Zufallspunkt im Matrix-Bereich (der zweite Punkt liegt 5 mm daneben, Richtung zufaellig zwischen +X und +Y)
   randomSeed(uint32_t(millis()) ^ uint32_t(rf_loadcell.raw) ^ (uint32_t(t * 100) << 8));
   const float lo = _MAX(0.0f, _MIN(lo_mm, hi_mm)), hi = _MAX(lo_mm, hi_mm);
-  const float x0 = bedlevel.get_mesh_x(0), y0 = bedlevel.get_mesh_y(0);
-  const float x1 = bedlevel.get_mesh_x(GRID_MAX_POINTS_X - 1) - 5.0f, y1 = bedlevel.get_mesh_y(GRID_MAX_POINTS_Y - 1) - 5.0f;
-  const float px = _MIN(x1, x0 + lo + (hi - lo) * float(random(0, 1001)) / 1000.0f);
-  const float py = _MIN(y1, y0 + lo + (hi - lo) * float(random(0, 1001)) / 1000.0f);
-  const float dir = RADIANS(float(random(0, 91)));
-  const float px2 = px + 5.0f * cos(dir), py2 = py + 5.0f * sin(dir);
+  float px, py, px2, py2;
+  if (!isnan(y_mm)) {
+    // Vorne auf der Linie Y (Hoehe der Prime Line, im Slicer gesperrt): X zufaellig lo..hi, 2. Punkt 5 mm weiter in X
+    px = _MIN(float(X_MAX_POS) - 5.0f, lo + (hi - lo) * float(random(0, 1001)) / 1000.0f);
+    py = _MAX(0.0f, y_mm);
+    px2 = px + 5.0f; py2 = py;
+  }
+  else {
+    // Zufallspunkt im Matrix-Bereich (der zweite Punkt liegt 5 mm daneben, Richtung zufaellig zwischen +X und +Y)
+    const float x0 = bedlevel.get_mesh_x(0), y0 = bedlevel.get_mesh_y(0);
+    const float x1 = bedlevel.get_mesh_x(GRID_MAX_POINTS_X - 1) - 5.0f, y1 = bedlevel.get_mesh_y(GRID_MAX_POINTS_Y - 1) - 5.0f;
+    px = _MIN(x1, x0 + lo + (hi - lo) * float(random(0, 1001)) / 1000.0f);
+    py = _MIN(y1, y0 + lo + (hi - lo) * float(random(0, 1001)) / 1000.0f);
+    const float dir = RADIANS(float(random(0, 91)));
+    px2 = px + 5.0f * cos(dir); py2 = py + 5.0f * sin(dir);
+  }
 
   home(F("G28"));
   zmove(mm_steps(HBS_Z_START_MM));
